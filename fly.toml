@@ -1,16 +1,26 @@
 # Fly.io — bot de anúncios (D-04)
 #
-# Três invariantes não-negociáveis nesta configuração:
+# ⚠️ NÃO rodar `fly launch` de novo neste projeto. Ele sobrescreve este arquivo e
+# reinsere um bloco [http_service], que é incompatível com um bot de gateway.
 #
-#  1. UMA única máquina. Duas instâncias recebem a mesma interação e publicam o
-#     anúncio duas vezes, notificando os membros em duplicidade.
-#  2. Estratégia "immediate": derruba a antiga antes de subir a nova. Rolling
+# Três invariantes, nesta ordem de importância:
+#
+#  1. SEM [http_service]. O bot não escuta HTTP — ele abre um websocket de SAÍDA
+#     para o Discord. Um http_service traz `auto_stop_machines`, que pararia a
+#     máquina por falta de tráfego de entrada que nunca existe, e faria o deploy
+#     esperar por uma porta que nunca escuta.
+#
+#  2. UMA única máquina. Duas instâncias recebem a mesma interação e publicam o
+#     anúncio duas vezes, notificando os membros em duplicidade. Nunca escalar.
+#
+#  3. strategy = 'immediate'. Derruba a antiga antes de subir a nova. Rolling
 #     manteria as duas vivas por instantes — exatamente a janela de duplicação.
-#  3. SEM [http_service]. O bot não serve HTTP; declarar um serviço faria o Fly
-#     esperar por um health check que nunca responde, e habilitaria auto-stop.
 #
 # Alguns segundos de indisponibilidade por deploy são aceitáveis.
 # Um anúncio duplicado pingando um cargo não é.
+#
+# O monitoramento não vem do Fly: é o heartbeat para o healthchecks.io, que
+# também detecta event loop travado — algo que um health check HTTP não pegaria.
 
 app = 'bot-reze'
 primary_region = 'gru'
@@ -23,11 +33,10 @@ primary_region = 'gru'
 [env]
   NODE_ENV = 'production'
 
+[processes]
+  app = 'node dist/index.js'
+
 [[vm]]
   size = 'shared-cpu-1x'
   memory = '256mb'
-  # NUNCA aumentar. Ver invariante 1.
   processes = ['app']
-
-[processes]
-  app = 'node dist/index.js'
