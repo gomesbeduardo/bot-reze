@@ -1,0 +1,26 @@
+name: Deploy
+
+# Só main vai para produção. staging é validado pelo CI, mas o bot é único
+# (D-04) — não há ambiente de staging separado no MVP.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Fly.io
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # --strategy immediate reforça o fly.toml: derruba antes de subir, para
+      # nunca haver duas instâncias publicando o mesmo anúncio.
+      - run: flyctl deploy --remote-only --strategy immediate
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

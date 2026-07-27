@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { announcementInputSchema, LIMITS } from "./input.js";
+
+describe("announcementInputSchema", () => {
+	it("aceita apenas título — mensagem e link são opcionais (RN-03, RN-04)", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "Jogando Silent Hill 2",
+		});
+
+		expect(result.success).toBe(true);
+	});
+
+	it("rejeita título ausente (RN-02)", () => {
+		expect(announcementInputSchema.safeParse({}).success).toBe(false);
+	});
+
+	it("rejeita título só com espaços", () => {
+		expect(announcementInputSchema.safeParse({ titulo: "   " }).success).toBe(
+			false,
+		);
+	});
+
+	it("apara espaços em volta do título", () => {
+		const result = announcementInputSchema.parse({
+			titulo: "  Live de hoje  ",
+		});
+
+		expect(result.titulo).toBe("Live de hoje");
+	});
+
+	it("rejeita título acima do limite do Discord", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "a".repeat(LIMITS.title + 1),
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	it("rejeita mensagem acima do limite de description", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "ok",
+			mensagem: "a".repeat(LIMITS.description + 1),
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	it("rejeita campo extra — .strict() (trava do AGENTS.md)", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "ok",
+			inesperado: "x",
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	describe("link", () => {
+		it.each(["https://twitch.tv/reze", "http://exemplo.com/post?a=1"])(
+			"aceita %s",
+			(link) => {
+				expect(
+					announcementInputSchema.safeParse({ titulo: "ok", link }).success,
+				).toBe(true);
+			},
+		);
+
+		// O Discord rejeita o embed INTEIRO se url for inválida — validar antes
+		// evita perder a publicação toda por causa de um typo.
+		it.each([
+			"meu canal",
+			"twitch.tv/reze",
+			"ftp://exemplo.com",
+			"javascript:alert(1)",
+		])("rejeita %s", (link) => {
+			expect(
+				announcementInputSchema.safeParse({ titulo: "ok", link }).success,
+			).toBe(false);
+		});
+
+		it("explica o problema em linguagem de usuário, sem vazar o ZodError", () => {
+			const result = announcementInputSchema.safeParse({
+				titulo: "ok",
+				link: "meu canal",
+			});
+
+			expect(result.success).toBe(false);
+			if (result.success) return;
+
+			const mensagens = result.error.issues.map((i) => i.message).join(" ");
+			expect(mensagens).toMatch(/URL|http/i);
+		});
+	});
+});

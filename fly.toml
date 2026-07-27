@@ -1,0 +1,33 @@
+# Fly.io — bot de anúncios (D-04)
+#
+# Três invariantes não-negociáveis nesta configuração:
+#
+#  1. UMA única máquina. Duas instâncias recebem a mesma interação e publicam o
+#     anúncio duas vezes, notificando os membros em duplicidade.
+#  2. Estratégia "immediate": derruba a antiga antes de subir a nova. Rolling
+#     manteria as duas vivas por instantes — exatamente a janela de duplicação.
+#  3. SEM [http_service]. O bot não serve HTTP; declarar um serviço faria o Fly
+#     esperar por um health check que nunca responde, e habilitaria auto-stop.
+#
+# Alguns segundos de indisponibilidade por deploy são aceitáveis.
+# Um anúncio duplicado pingando um cargo não é.
+
+app = 'bot-reze'
+primary_region = 'gru'
+
+[build]
+
+[deploy]
+  strategy = 'immediate'
+
+[env]
+  NODE_ENV = 'production'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'
+  # NUNCA aumentar. Ver invariante 1.
+  processes = ['app']
+
+[processes]
+  app = 'node dist/index.js'

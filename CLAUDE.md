@@ -1,0 +1,63 @@
+# CLAUDE.md — Discord Announcement Bot
+
+> Quickref. Convenções completas em `AGENTS.md`. Decisões e porquês em `docs/DECISIONS.md`.
+> Requisito de produto em `docs/PRD.md`.
+
+Bot privado de anúncios para um único servidor Discord. Três slash commands:
+`/live`, `/off`, `/post`. Node + TypeScript + discord.js v14, hospedado no Fly.io.
+
+## Travas absolutas
+
+Não negociáveis. Cada uma já quebrou um bot em produção:
+
+- **`deferReply({ flags: MessageFlags.Ephemeral })` é a primeira linha de todo
+  handler** — a interação expira em 3s. Nunca `interaction.reply()` antes de I/O.
+  Nunca `ephemeral: true` (depreciado no v14).
+- **Menção de cargo vai no `content`, nunca dentro do embed** — embed não
+  notifica ninguém. Falha silenciosa que viola a RN-09 sem erro no log.
+- **`allowedMentions` sempre explícito**, listando só os cargos pretendidos.
+  Nunca omitir, nunca `parse: ['everyone']`.
+- **Interação de botão também expira em 3s** — `deferUpdate()` é a primeira
+  linha do handler de botão, igual ao `deferReply` do comando.
+- **`10008 Unknown Message` não é erro** — mensagem já deletada é estado
+  esperado. Capturar por `RESTJSONErrorCodes.UnknownMessage` e seguir.
+- **Publicar antes de deletar** — capturar a lista antiga, publicar, então
+  deletar a lista capturada. Deletar primeiro arrisca canal vazio com a live no
+  ar (D-14).
+- **O embed do preview é o mesmo que vai ao ar** — construído uma vez pelo
+  builder e reaproveitado. Preview divergente é pior que preview nenhum (D-13).
+- **Nunca escalar além de 1 instância** — duas réplicas publicam o anúncio duas
+  vezes e pingam o cargo duas vezes. Deploy sempre recreate, nunca rolling.
+- **Nunca pedir a permissão `Manage Messages`** — o bot só deleta as próprias
+  mensagens, o que não a exige. Pedi-la dá poder sobre o servidor inteiro.
+- **Token só em variável de ambiente** — nunca em `config.ts`, nunca no git,
+  nunca no `fly.toml`. Em produção, `fly secrets set`.
+- **Todo input de comando validado com Zod `.strict()`** antes de qualquer
+  chamada de API. Link inválido faz o Discord rejeitar o embed inteiro.
+- **Nunca usar npm ou yarn** — sempre pnpm.
+
+## Regras de negócio que o código precisa honrar
+
+- **RN-06** — o canal de lives tem **exatamente um** anúncio ativo. Garantido por
+  varredura do canal antes de publicar, não por ID salvo em arquivo (D-01).
+- **RN-07** — o canal de posts é histórico permanente. `/post` **nunca** deleta.
+- **RN-09** — menção obrigatória: `/live` e `/off` pingam `@Live`, `/post` pinga
+  `@Posts`.
+- **`/off` sem live ativa é recusado** — não publica e não pinga (D-02).
+- **RN-01** — autorização checada em **código**, não só em
+  `default_member_permissions` (que o admin do servidor pode sobrescrever).
+- **Comandos só no canal da staff** — outro canal → recusa efêmera (D-11).
+- **Nada é publicado sem confirmação** — preview efêmero com botões
+  Publicar/Cancelar; o ping só sai após o clique (D-13).
+- **Toda publicação gera log** no canal da staff: autor, comando, título,
+  destino, horário. Cancelamento não é logado (D-12).
+
+## Ponteiros
+
+- **Armadilhas do discord.js** → `AGENTS.md` § Travas do Discord
+- **Intents e permissões** → `AGENTS.md` § Intents e permissões, `DECISIONS.md` D-07, D-08
+- **Registro de comandos** → `AGENTS.md` § Registro de comandos
+- **Testes** → `AGENTS.md` § Testes
+- **Deploy Fly.io** → `AGENTS.md` § Deploy, `DECISIONS.md` D-04
+- **Alertas e heartbeat** → `AGENTS.md` § Observabilidade, `DECISIONS.md` D-05
+- **Git workflow** → `AGENTS.md` § Git workflow

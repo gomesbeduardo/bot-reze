@@ -1,0 +1,72 @@
+import { loadEnv } from "./env.js";
+
+const env = loadEnv();
+
+/**
+ * Configuração única do bot. Todo valor de apresentação vive aqui — nenhum
+ * literal de cor, emoji ou texto padrão deve aparecer no resto do código.
+ */
+export const config = {
+	discord: {
+		token: env.DISCORD_TOKEN,
+		applicationId: env.DISCORD_APPLICATION_ID,
+		guildId: env.DISCORD_GUILD_ID,
+	},
+
+	channels: {
+		/** Painel de operação: origem dos comandos, preview e log (RN-10, RN-12). */
+		staff: env.CHANNEL_STAFF_ID,
+		/** Exatamente um anúncio ativo (RN-06). */
+		lives: env.CHANNEL_LIVES_ID,
+		/** Histórico permanente (RN-07). */
+		posts: env.CHANNEL_POSTS_ID,
+	},
+
+	roles: {
+		/** Autorizado a executar comandos (RN-01). */
+		staff: env.ROLE_STAFF_ID,
+		/** Notificado por /live e /off (RN-09). */
+		live: env.ROLE_LIVE_ID,
+		/** Notificado por /post (RN-09). */
+		posts: env.ROLE_POSTS_ID,
+	},
+
+	observability: {
+		healthcheckUrl: env.HEALTHCHECK_URL,
+		alertWebhookUrl: env.ALERT_WEBHOOK_URL,
+		/** Intervalo do heartbeat. Deve ser menor que o período configurado no healthchecks.io. */
+		heartbeatIntervalMs: 60_000,
+	},
+
+	streamer: {
+		name: env.STREAMER_NAME,
+	},
+
+	/** Cores dos embeds, conforme §9 do PRD. */
+	colors: {
+		live: 0xe53935,
+		off: 0x9e9e9e,
+		post: 0x1e88e5,
+		preview: 0xffb300,
+	},
+
+	embeds: {
+		live: { title: "🔴 AO VIVO" },
+		off: {
+			title: "⚫ Live Encerrada",
+			description: "A live foi encerrada. Até a próxima!",
+		},
+		post: { title: "📢 Novo Post" },
+	},
+
+	/** Janela de decisão do preview antes de expirar (D-13). */
+	confirmationTimeoutMs: 120_000,
+
+	/**
+	 * Quantas mensagens varrer no canal de lives ao procurar anúncios anteriores.
+	 * O canal mantém uma mensagem ativa, então 50 é folga larga (D-01).
+	 */
+	sweepLimit: 50,
+} as const;
+
+export type Config = typeof config;

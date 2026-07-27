@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+/** Limites da API do Discord para embeds. Exceder faz a publicação inteira falhar. */
+export const LIMITS = {
+	title: 256,
+	description: 4096,
+} as const;
+
+/**
+ * Input dos comandos de anúncio (RN-02, RN-03, RN-04).
+ *
+ * `.strict()` aqui é a trava do AGENTS.md: campo extra em input de comando é
+ * sinal de erro de programação, não algo a ignorar silenciosamente.
+ */
+export const announcementInputSchema = z
+	.object({
+		titulo: z
+			.string()
+			.trim()
+			.min(1, "o título não pode ficar vazio")
+			.max(LIMITS.title, `o título passa de ${LIMITS.title} caracteres`),
+
+		mensagem: z
+			.string()
+			.trim()
+			.max(
+				LIMITS.description,
+				`a mensagem passa de ${LIMITS.description} caracteres`,
+			)
+			.optional(),
+
+		/**
+		 * O Discord rejeita o embed INTEIRO se `url` não for uma URL válida — um
+		 * link digitado errado derruba a publicação toda, não só o campo. Por isso
+		 * a validação acontece antes de qualquer chamada de API.
+		 */
+		link: z
+			.string()
+			.trim()
+			.pipe(z.url("o link precisa ser uma URL válida"))
+			.refine(
+				(value) => /^https?:\/\//i.test(value),
+				"o link precisa começar com http:// ou https://",
+			)
+			.optional(),
+	})
+	.strict();
+
+export type AnnouncementInput = z.infer<typeof announcementInputSchema>;
+
+/** Traduz falha de validação para linguagem de usuário, sem vazar o ZodError. */
+export function formatIssues(error: z.ZodError): string {
+	return error.issues.map((issue) => `• ${issue.message}`).join("\n");
+}

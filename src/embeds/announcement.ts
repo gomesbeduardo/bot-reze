@@ -1,0 +1,64 @@
+import { EmbedBuilder } from "discord.js";
+import { config } from "../config/index.js";
+import type { AnnouncementInput } from "../lib/input.js";
+
+/**
+ * Builders puros. Sem I/O, sem dependência de interação — é o que permite
+ * testá-los diretamente (D-10).
+ *
+ * O embed produzido aqui é exibido no preview E publicado: é o MESMO objeto,
+ * nunca reconstruído entre um e outro. Preview que diverge da publicação é pior
+ * que preview nenhum (D-13).
+ */
+
+function withOptionalFields(
+	embed: EmbedBuilder,
+	input: AnnouncementInput,
+): EmbedBuilder {
+	if (input.mensagem) {
+		embed.setDescription(input.mensagem);
+	}
+
+	if (input.link) {
+		// setURL torna o título clicável; o campo extra garante que o link
+		// continue visível em clientes que não renderizam o título como link.
+		embed.setURL(input.link);
+		embed.addFields({ name: "Link", value: input.link });
+	}
+
+	return embed;
+}
+
+/** 🔴 AO VIVO — vermelho (§9 do PRD). */
+export function buildLiveEmbed(input: AnnouncementInput): EmbedBuilder {
+	const embed = new EmbedBuilder()
+		.setColor(config.colors.live)
+		.setAuthor({ name: config.embeds.live.title })
+		.setTitle(input.titulo)
+		.setTimestamp()
+		.setFooter({ text: config.streamer.name });
+
+	return withOptionalFields(embed, input);
+}
+
+/** ⚫ Live Encerrada — cinza (§9 do PRD). Sem parâmetros: mensagem padrão. */
+export function buildOffEmbed(): EmbedBuilder {
+	return new EmbedBuilder()
+		.setColor(config.colors.off)
+		.setTitle(config.embeds.off.title)
+		.setDescription(config.embeds.off.description)
+		.setTimestamp()
+		.setFooter({ text: config.streamer.name });
+}
+
+/** 📢 Novo Post — azul (§9 do PRD). */
+export function buildPostEmbed(input: AnnouncementInput): EmbedBuilder {
+	const embed = new EmbedBuilder()
+		.setColor(config.colors.post)
+		.setAuthor({ name: config.embeds.post.title })
+		.setTitle(input.titulo)
+		.setTimestamp()
+		.setFooter({ text: config.streamer.name });
+
+	return withOptionalFields(embed, input);
+}
