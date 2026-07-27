@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#
+# Bloqueia push direto em main e staging (D-09).
+#
+# Substitui a branch protection do GitHub, indisponível em repositório privado
+# no plano gratuito. Não é segurança — `--no-verify` contorna — mas pega o caso
+# real: o push acidental na branch errada.
+#
+# Ativado por: git config core.hooksPath .githooks
+
+set -euo pipefail
+
+PROTEGIDAS="main staging"
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  branch="${remote_ref#refs/heads/}"
+
+  for protegida in $PROTEGIDAS; do
+    if [ "$branch" = "$protegida" ]; then
+      # Push de criação inicial da branch é permitido.
+      if [ "$_remote_sha" = "0000000000000000000000000000000000000000" ]; then
+        continue
+      fi
+
+      echo "" >&2
+      echo "❌ Push direto em '$branch' bloqueado." >&2
+      echo "" >&2
+      echo "   O fluxo é: feature/<nome> → PR → staging → PR → main" >&2
+      echo "   Crie uma branch a partir de staging e abra um PR." >&2
+      echo "" >&2
+      echo "   Se for realmente intencional: git push --no-verify" >&2
+      echo "" >&2
+      exit 1
+    fi
+  done
+done
+
+exit 0
