@@ -81,7 +81,7 @@ function planoValido(): AnnouncementPlan {
 		embed: new EmbedBuilder().setTitle("Título de teste"),
 		targetChannelId: TARGET,
 		roleId: ROLE,
-		replacePrevious: true,
+		replace: "tudo",
 	};
 }
 
@@ -237,19 +237,19 @@ describe("runAnnouncementCommand", () => {
 		expect(entry?.titulo).toBe("Título de teste");
 	});
 
-	it("propaga replacePrevious do plano para a publicação", async () => {
+	it("propaga o escopo de deleção do plano para a publicação", async () => {
 		permitir();
 		vi.mocked(requestConfirmation).mockResolvedValue("publicar");
 
 		await runAnnouncementCommand(
 			fakeCommandInteraction(),
-			fakeSpec(async () => ({ ...planoValido(), replacePrevious: false })),
+			fakeSpec(async () => ({ ...planoValido(), replace: "avisos" })),
 			"producao",
 		);
 
-		expect(
-			vi.mocked(publishAnnouncement).mock.calls[0]?.[0].replacePrevious,
-		).toBe(false);
+		expect(vi.mocked(publishAnnouncement).mock.calls[0]?.[0].replace).toBe(
+			"avisos",
+		);
 	});
 });
 
@@ -276,12 +276,12 @@ describe("runAnnouncementCommand no modo teste", () => {
 	});
 
 	// No canal da staff, "apagar anúncios anteriores do bot" apagaria o log.
-	it("nunca apaga mensagens, mesmo com replacePrevious no plano", async () => {
+	it("nunca apaga mensagens, seja qual for o escopo do plano", async () => {
 		await runAnnouncementCommand(fakeCommandInteraction(), fakeSpec(), "teste");
 
-		expect(
-			vi.mocked(publishAnnouncement).mock.calls[0]?.[0].replacePrevious,
-		).toBe(false);
+		expect(vi.mocked(publishAnnouncement).mock.calls[0]?.[0].replace).toBe(
+			"nada",
+		);
 	});
 
 	it("não gera log de auditoria — audita-se o que foi ao ar (RN-12)", async () => {

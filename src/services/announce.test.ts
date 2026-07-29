@@ -1,5 +1,6 @@
 import { EmbedBuilder, RESTJSONErrorCodes } from "discord.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "../config/index.js";
 import { deleteMessages, publishAnnouncement } from "./announce.js";
 
 const BOT_ID = "999";
@@ -7,6 +8,7 @@ const BOT_ID = "999";
 type FakeMessage = {
 	id: string;
 	author: { id: string };
+	embeds: { author?: { name: string } }[];
 	delete: ReturnType<typeof vi.fn>;
 };
 
@@ -14,8 +16,16 @@ function fakeMessage(id: string, authorId: string): FakeMessage {
 	return {
 		id,
 		author: { id: authorId },
+		embeds: [],
 		delete: vi.fn().mockResolvedValue(undefined),
 	};
+}
+
+/** Mensagem que `isAviso` reconhece: o discriminador é o author do embed (D-21). */
+function fakeAviso(id: string): FakeMessage {
+	const message = fakeMessage(id, BOT_ID);
+	message.embeds = [{ author: { name: config.embeds.aviso.title } }];
+	return message;
 }
 
 /** Canal falso que registra a ordem das operações — é o que os testes de D-14 verificam. */
@@ -48,7 +58,7 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder().setTitle("t"),
 			roleId: "42",
-			replacePrevious: false,
+			replace: "nada",
 			botId: BOT_ID,
 		});
 
@@ -64,7 +74,7 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder(),
 			roleId: "42",
-			replacePrevious: false,
+			replace: "nada",
 			botId: BOT_ID,
 		});
 
@@ -80,7 +90,7 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder().setTitle("Live Encerrada"),
 			roleId: null,
-			replacePrevious: true,
+			replace: "tudo",
 			botId: BOT_ID,
 		});
 
@@ -103,14 +113,14 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder(),
 			roleId: "42",
-			replacePrevious: true,
+			replace: "tudo",
 			botId: BOT_ID,
 		});
 
 		expect(ordem).toEqual(["fetch", "send", "delete"]);
 	});
 
-	it("não deleta nada quando replacePrevious é false (RN-07)", async () => {
+	it('não deleta nada quando o escopo é "nada" (RN-07)', async () => {
 		const antiga = fakeMessage("antiga", BOT_ID);
 		const channel = fakeChannel([antiga], []);
 
@@ -118,7 +128,7 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder(),
 			roleId: "42",
-			replacePrevious: false,
+			replace: "nada",
 			botId: BOT_ID,
 		});
 
@@ -135,12 +145,47 @@ describe("publishAnnouncement", () => {
 			channel,
 			embed: new EmbedBuilder(),
 			roleId: "42",
-			replacePrevious: true,
+			replace: "tudo",
 			botId: BOT_ID,
 		});
 
 		expect(minha.delete).toHaveBeenCalledOnce();
 		expect(alheia.delete).not.toHaveBeenCalled();
+	});
+
+	// D-22: o anúncio de live/off é soberano no canal. Um aviso nunca o remove.
+	it('escopo "avisos" apaga só os avisos, nunca o anúncio de live', async () => {
+		const anuncioDeLive = fakeMessage("live", BOT_ID);
+		const aviso = fakeAviso("aviso");
+		const channel = fakeChannel([anuncioDeLive, aviso], []);
+
+		await publishAnnouncement({
+			channel,
+			embed: new EmbedBuilder(),
+			roleId: "42",
+			replace: "avisos",
+			botId: BOT_ID,
+		});
+
+		expect(aviso.delete).toHaveBeenCalledOnce();
+		expect(anuncioDeLive.delete).not.toHaveBeenCalled();
+	});
+
+	it('escopo "tudo" leva os avisos junto do anúncio anterior (D-22)', async () => {
+		const anuncioDeLive = fakeMessage("live", BOT_ID);
+		const aviso = fakeAviso("aviso");
+		const channel = fakeChannel([anuncioDeLive, aviso], []);
+
+		await publishAnnouncement({
+			channel,
+			embed: new EmbedBuilder(),
+			roleId: "42",
+			replace: "tudo",
+			botId: BOT_ID,
+		});
+
+		expect(aviso.delete).toHaveBeenCalledOnce();
+		expect(anuncioDeLive.delete).toHaveBeenCalledOnce();
 	});
 });
 

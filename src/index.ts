@@ -3,6 +3,7 @@ import { config } from "./config/index.js";
 import { handleInteraction } from "./events/interaction-create.js";
 import { sendAlert } from "./lib/alert.js";
 import { startHeartbeat } from "./lib/heartbeat.js";
+import { startAvisoJanitor } from "./services/expire-avisos.js";
 
 /**
  * Apenas a intent `Guilds`. O bot não lê conteúdo de mensagem, então nenhuma
@@ -10,8 +11,15 @@ import { startHeartbeat } from "./lib/heartbeat.js";
  */
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
+/**
+ * Só é conhecida depois do `ClientReady`, que é onde o id do bot existe — e a
+ * varredura precisa dele para reconhecer as próprias mensagens.
+ */
+let stopAvisoJanitor: () => void = () => {};
+
 client.once(Events.ClientReady, (ready) => {
 	console.log(`[bot] conectado como ${ready.user.tag}`);
+	stopAvisoJanitor = startAvisoJanitor(ready, ready.user.id);
 });
 
 client.on(
@@ -34,6 +42,7 @@ const stopHeartbeat = startHeartbeat();
 async function shutdown(signal: string): Promise<void> {
 	console.log(`[bot] recebido ${signal}, encerrando`);
 	stopHeartbeat();
+	stopAvisoJanitor();
 	await client.destroy();
 	process.exitCode = 0;
 }

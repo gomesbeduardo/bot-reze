@@ -391,3 +391,90 @@ dono não deve exigir commit, e o histórico do git não esquece.
 - `.env.example` documenta a chave e **nunca** o valor.
 - Em produção é `fly secrets set`, como o token. Não por sigilo criptográfico,
   mas porque é o mecanismo que mantém o valor fora do repositório.
+
+---
+
+## D-21 — `/anuncio`: aviso temporário, com prazo dentro da própria mensagem
+
+**Decisão**: `/anuncio` publica no canal de lives um aviso de imprevisto — título,
+texto e prazo — que se autodestrói. O prazo é escrito no modal (`30m`, `2h`,
+`1d`; número puro é lido como horas) e, em branco, cai em 6h. O instante de
+expiração é gravado num campo do embed como timestamp dinâmico do Discord
+(`<t:unix:R>`), e uma varredura periódica apaga o que venceu.
+
+**Porquê**: o imprevisto — live atrasada, queda de energia, live cancelada — era
+digitado à mão no canal. Sem embed, sem menção ao cargo e, principalmente, sem
+ninguém para apagar depois: semanas mais tarde alguém lê "a live vai atrasar 20
+minutos" como se fosse de hoje. Um aviso que não expira deixa de ser aviso e
+passa a ser desinformação.
+
+**Porquê do prazo no embed, e não em disco ou num timer**:
+
+| Alternativa | Falha |
+| --- | --- |
+| `setTimeout` de 6h | Morre no primeiro deploy — e o deploy é recreate a cada merge (D-04). O aviso ficaria no canal para sempre. |
+| Arquivo/volume com o prazo | Reintroduz exatamente o estado que a D-01 descartou, com os mesmos modos de falha. |
+| Idade da mensagem + prazo fixo | Funciona, mas impede prazo por aviso — e "a live volta em 20 minutos" não dura 6h. |
+
+Gravar no embed resolve as três de uma vez. O canal continua sendo a fonte de
+verdade (D-01), o dado sobrevive a restart porque vive na mensagem, e `<t:unix:R>`
+renderiza como "em 6 horas" no fuso de cada pessoa — **o que o membro lê é
+literalmente o que a vassoura obedece**. Não existe estado paralelo para
+dessincronizar.
+
+**Consequências**:
+
+- A varredura roda a cada 60s, então a expiração tem precisão de ±1min. Não
+  importa: nenhum aviso depende do segundo exato.
+- A primeira passagem é no `ClientReady`, o que cobre o que venceu com o bot fora
+  do ar.
+- Falha na varredura alerta e **não** interrompe o intervalo. Um erro de rede não
+  pode desligar a expiração até o próximo deploy.
+- Campo ausente ou corrompido cai em `publicação + 6h`. Um parse quebrado pode
+  atrasar a remoção; nunca pode produzir aviso imortal.
+- Trocar `config.embeds.aviso.title` reclassifica os avisos já publicados: os
+  antigos deixam de ser reconhecidos e só saem no próximo `/live` ou `/off`.
+- O canal da staff nunca é varrido. O aviso de `/test-anuncio` fica lá, coerente
+  com "teste não apaga nada" (D-19) — e é o canal do log de auditoria.
+- `/anuncio` pinga `@Live` (RN-09) e **não** exige live ativa: ao contrário do
+  `/off` (D-02), o imprevisto mais comum acontece sem live no ar.
+- `mensagem` é obrigatória, ao contrário de `/live` e `/post`. "AVISO" como
+  título e nada embaixo não avisa nada.
+
+---
+
+## D-22 — O anúncio de live/off é soberano no canal de lives
+
+**Decisão**: o canal de lives passa a ter duas classes de mensagem do bot, com
+precedência explícita. `PublishOptions.replacePrevious: boolean` vira
+`replace: "tudo" | "avisos" | "nada"`.
+
+| Comando | Escopo | Efeito |
+| --- | --- | --- |
+| `/live`, `/off` | `tudo` | Substitui o anúncio anterior (RN-06) **e** limpa os avisos. |
+| `/anuncio` | `avisos` | Mantém no máximo um aviso e nunca toca no anúncio. |
+| `/post` | `nada` | Histórico permanente (RN-07). |
+| `/test-…` | `nada` | Forçado pelo orquestrador (RN-19). |
+
+**Porquê**: um booleano não expressa três comportamentos. Mais importante: até
+existir o `/anuncio`, "mensagem do bot no canal de lives" e "anúncio de live"
+eram sinônimos, e várias partes do código presumiam isso. A hierarquia resolve as
+duas direções — o aviso é o que pode ser sacrificado, nunca o anúncio.
+
+Disso também sai, sem código nenhum, o requisito de o anúncio aparecer **acima**
+do aviso: publicar `/live` limpa os avisos, então o anúncio passa a ser a
+mensagem mais recente do canal e todo aviso posterior nasce abaixo dele.
+
+**Porquê `/live` e `/off` levam os avisos junto**: o aviso fala de algo pendente.
+Entrando a live no ar, ou encerrando ela, o que se avisou perdeu o sentido —
+manter "a live vai atrasar" ao lado do embed 🔴 AO VIVO é pior que não ter avisado.
+
+**Consequência que era um defeito latente**: a checagem D-02 do `/off` ("existe
+live ativa?") contava qualquer mensagem do bot. Um aviso sozinho no canal — "a
+live de hoje foi cancelada" — a fazia passar, e o bot anunciava o encerramento de
+uma live que nunca começou: exatamente a afirmação falsa que a D-02 existe para
+impedir. A checagem passa a ignorar avisos.
+
+**Classificação**: pelo `author.name` do embed (`⚠️ AVISO`). Sem colisão
+possível — `/live` usa outro texto, `/off` não define author, `/post` publica em
+outro canal.

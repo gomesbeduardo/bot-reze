@@ -5,20 +5,26 @@ import {
 	type TextChannel,
 } from "discord.js";
 import { config } from "../config/index.js";
+import { isAviso } from "./aviso.js";
 
 /**
  * Mensagens do próprio bot no canal, da mais recente para a mais antiga.
  *
  * O canal é a fonte de verdade (D-01): nada de ID salvo em arquivo, que
  * dessincroniza quando alguém apaga a mensagem na mão ou o processo reinicia.
+ *
+ * O `filter` opcional existe porque o canal de lives passou a ter duas classes
+ * de mensagem do bot — anúncio e aviso (D-21) — e quem varre nem sempre quer as
+ * duas.
  */
 export async function captureOwnMessages(
 	channel: TextChannel,
 	botId: string,
+	filter?: (message: Message) => boolean,
 ): Promise<Message[]> {
 	const recentes = await channel.messages.fetch({ limit: config.sweepLimit });
 	return [...recentes.values()].filter(
-		(message) => message.author.id === botId,
+		(message) => message.author.id === botId && (filter?.(message) ?? true),
 	);
 }
 
@@ -44,6 +50,23 @@ export async function deleteMessages(
 	}
 }
 
+/**
+ * O que a publicação remove do canal antes de si.
+ *
+ * Três comportamentos reais, que um booleano não expressa (D-22):
+ *
+ * - `tudo` — `/live` e `/off`. O anúncio de live/off é soberano no canal: ele
+ *   substitui o anterior (RN-06) **e** limpa os avisos, que são temporários por
+ *   definição. É também o que garante, de graça, que o anúncio fique acima de
+ *   qualquer aviso: publicar limpa os avisos, então ele passa a ser a mensagem
+ *   mais recente e todo aviso posterior nasce abaixo.
+ * - `avisos` — `/anuncio`. Mantém no máximo um aviso ativo e **nunca** toca no
+ *   anúncio de live/off.
+ * - `nada` — `/post`, que é histórico permanente (RN-07), e todo `/test-…`, onde
+ *   apagar mensagens do bot apagaria o log de auditoria (RN-19).
+ */
+export type ReplaceScope = "tudo" | "avisos" | "nada";
+
 export type PublishOptions = {
 	channel: TextChannel;
 	embed: EmbedBuilder;
@@ -53,10 +76,24 @@ export type PublishOptions = {
 	 * encerramento é informação de quem já estava assistindo, não convite.
 	 */
 	roleId: string | null;
-	/** Remover anúncios anteriores do bot. `false` no /post, que é histórico (RN-07). */
-	replacePrevious: boolean;
+	replace: ReplaceScope;
 	botId: string;
 };
+
+function captureFor(
+	scope: ReplaceScope,
+	channel: TextChannel,
+	botId: string,
+): Promise<Message[]> {
+	switch (scope) {
+		case "nada":
+			return Promise.resolve([]);
+		case "avisos":
+			return captureOwnMessages(channel, botId, isAviso);
+		case "tudo":
+			return captureOwnMessages(channel, botId);
+	}
+}
 
 /**
  * Publica o anúncio e, quando aplicável, remove os anteriores.
@@ -73,11 +110,9 @@ export type PublishOptions = {
 export async function publishAnnouncement(
 	options: PublishOptions,
 ): Promise<Message> {
-	const { channel, embed, roleId, replacePrevious, botId } = options;
+	const { channel, embed, roleId, replace, botId } = options;
 
-	const anteriores = replacePrevious
-		? await captureOwnMessages(channel, botId)
-		: [];
+	const anteriores = await captureFor(replace, channel, botId);
 
 	const publicada = await channel.send({
 		// A menção precisa estar aqui, no content. Dentro do embed ela renderiza

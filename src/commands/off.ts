@@ -3,6 +3,7 @@ import { config } from "../config/index.js";
 import { buildOffEmbed } from "../embeds/announcement.js";
 import { formatIssues, LIMITS, offInputSchema } from "../lib/input.js";
 import { captureOwnMessages } from "../services/announce.js";
+import { isAviso } from "../services/aviso.js";
 import { readModalFields } from "../services/modal.js";
 import type { CommandSpec } from "./run-announcement.js";
 
@@ -51,7 +52,15 @@ export const offSpec: CommandSpec = {
 				return null;
 			}
 
-			const ativos = await captureOwnMessages(targetChannel, botId);
+			// Avisos não contam como live ativa. Um aviso sozinho no canal — "a
+			// live de hoje foi cancelada", por exemplo — faria esta checagem
+			// passar e o bot anunciaria o fim de uma live que nunca começou,
+			// justamente o que a D-02 existe para impedir (D-22).
+			const ativos = await captureOwnMessages(
+				targetChannel,
+				botId,
+				(message) => !isAviso(message),
+			);
 
 			if (ativos.length === 0) {
 				await submitted.editReply(
@@ -70,7 +79,9 @@ export const offSpec: CommandSpec = {
 			// notificado no /live. Ping de despedida só treina o membro a
 			// silenciar o cargo, custando a notificação que importa (D-15).
 			roleId: null,
-			replacePrevious: true,
+			// Substitui o anúncio da live e limpa os avisos junto: encerrada a
+			// live, nada do que se avisou sobre ela ainda vale (D-22).
+			replace: "tudo",
 		};
 	},
 };
