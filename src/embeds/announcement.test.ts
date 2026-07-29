@@ -22,6 +22,12 @@ describe("buildLiveEmbed", () => {
 		expect(data.description).toBeUndefined();
 	});
 
+	it("exibe a thumbnail configurada — só o /live a tem", () => {
+		const { data } = buildLiveEmbed({ titulo: "ok" });
+
+		expect(data.thumbnail?.url).toBe(config.embeds.live.thumbnailUrl);
+	});
+
 	it("omite o campo de link quando não há link", () => {
 		const { data } = buildLiveEmbed({ titulo: "ok" });
 
@@ -82,5 +88,46 @@ describe("buildPostEmbed", () => {
 		expect(data.color).toBe(config.colors.post);
 		expect(data.author?.name).toBe(config.embeds.post.title);
 		expect(data.title).toBe("Novo vídeo");
+	});
+
+	it("não leva a thumbnail do /live", () => {
+		const { data } = buildPostEmbed({ titulo: "ok" });
+
+		expect(data.thumbnail).toBeUndefined();
+	});
+});
+
+// Segundo bloco de texto: campo próprio, para o embed ter dois níveis de
+// leitura sem que os dois textos virem um parágrafo só.
+describe("detalhes", () => {
+	it.each([
+		["live", buildLiveEmbed],
+		["post", buildPostEmbed],
+	])("vira campo rotulado no embed de %s", (_nome, builder) => {
+		const { data } = builder({ titulo: "ok", detalhes: "começa às 20h" });
+
+		const campo = data.fields?.find(
+			(f) => f.name === config.embeds.detailsLabel,
+		);
+		expect(campo?.value).toBe("começa às 20h");
+	});
+
+	it("fica separado da descrição, e não emendado nela", () => {
+		const { data } = buildLiveEmbed({
+			titulo: "ok",
+			mensagem: "chamada",
+			detalhes: "detalhe",
+		});
+
+		expect(data.description).toBe("chamada");
+		expect(data.description).not.toContain("detalhe");
+	});
+
+	it("não cria campo quando não é informado", () => {
+		const { data } = buildLiveEmbed({ titulo: "ok", mensagem: "só isso" });
+
+		expect(
+			data.fields?.some((f) => f.name === config.embeds.detailsLabel),
+		).toBeFalsy();
 	});
 });

@@ -79,6 +79,23 @@ await interaction.editReply('Anúncio publicado.')
 Nunca `interaction.reply()` em handler que faz I/O. Nunca `ephemeral: true`
 (depreciado no v14) — usar `flags: MessageFlags.Ephemeral`.
 
+**A única exceção é o modal** (D-16). `showModal` precisa ser a *primeira*
+resposta da interação — deferir já responde, e o Discord recusa o modal depois
+disso. A ordem vira:
+
+```ts
+const auth = authorize(interaction)          // síncrono: nenhuma ida à rede
+if (!auth.allowed) return interaction.reply({ content: auth.reason, flags: MessageFlags.Ephemeral })
+
+await interaction.showModal(modal)           // 1ª resposta da interação
+const submitted = await interaction.awaitModalSubmit({ time, filter })
+await submitted.deferReply({ flags: MessageFlags.Ephemeral })   // 1ª linha da 2ª interação
+```
+
+Os 3 segundos valem nos dois pontos. **Qualquer `await` de rede antes do
+`showModal` quebra isto** — é o que torna a autorização síncrona um requisito, e
+não um detalhe.
+
 ### 2. Menção vai no `content`, nunca no embed
 
 **Embed não notifica ninguém.** Um `<@&ID>` dentro de `description` renderiza o
@@ -140,7 +157,7 @@ await click.deferUpdate()   // ← primeira linha, antes de qualquer I/O
 Todo comando segue a mesma sequência. Nenhum passo é opcional.
 
 ```
-1. deferReply efêmero
+1. authorize (síncrono) → showModal → aguarda envio → deferReply efêmero
 2. valida canal (staff) → valida cargo → valida input (Zod)
 3. monta o embed  ────────────────┐
 4. exibe preview + botões          │ mesmo objeto,
@@ -148,7 +165,7 @@ Todo comando segue a mesma sequência. Nenhum passo é opcional.
 6. deferUpdate                     │
 7. captura mensagens antigas       │
 8. publica ◄───────────────────────┘
-9. deleta as capturadas   (só /live e /off)
+9. deleta as capturadas   (só /live e /off, e nunca em teste)
 10. loga no canal da staff
 11. editReply: remove componentes, confirma
 ```
@@ -309,6 +326,12 @@ obrigatoriamente:
 10. Publicação ocorre **antes** da deleção das antigas (D-14).
 11. O embed publicado é o mesmo exibido no preview (D-13).
 12. Falha no log **não** impede nem desfaz a publicação (D-12).
+13. `showModal` acontece **antes** de qualquer I/O, e a autorização antes dele (D-16).
+14. Modal fechado sem enviar → nada publicado, nada a editar na tela.
+15. Campo opcional em branco vira chave **ausente**, não `""` (D-16).
+16. `/test-…` publica no canal da staff, com `roleId: null` e
+    `replacePrevious: false`, e **não** gera log (D-19). São as invariantes que
+    protegem o canal da staff de ter o log apagado.
 
 ### Convenções
 
