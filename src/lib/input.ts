@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { config } from "../config/index.js";
 
 /** Limites da API do Discord para embeds. Exceder faz a publicação inteira falhar. */
 export const LIMITS = {
@@ -92,6 +93,107 @@ export const offInputSchema = z
 	.strict();
 
 export type OffInput = z.infer<typeof offInputSchema>;
+
+const UNIDADES_MS = {
+	m: 60 * 1000,
+	h: 60 * 60 * 1000,
+	d: 24 * 60 * 60 * 1000,
+} as const;
+
+/** `30m`, `2h`, `1,5d`, `3`. Sem unidade, o número é lido como horas. */
+const DURACAO = /^(\d+(?:[.,]\d+)?)\s*([mhd])?$/i;
+
+/**
+ * Converte o prazo digitado em milissegundos. `null` significa formato
+ * irreconhecível — quem chama decide a mensagem de erro.
+ *
+ * Hora é a unidade implícita porque é a escala do caso comum ("a live atrasou").
+ * Aceitar vírgula decimal não é firula: quem escreve em português digita `1,5h`.
+ */
+export function parseDuracao(texto: string): number | null {
+	const match = DURACAO.exec(texto.trim());
+
+	if (!match?.[1]) return null;
+
+	const quantidade = Number(match[1].replace(",", "."));
+
+	if (!Number.isFinite(quantidade) || quantidade <= 0) return null;
+
+	const unidade = (match[2]?.toLowerCase() ?? "h") as keyof typeof UNIDADES_MS;
+
+	return Math.round(quantidade * UNIDADES_MS[unidade]);
+}
+
+function formatarMinutos(ms: number): string {
+	const minutos = Math.round(ms / 60_000);
+	return minutos < 60
+		? `${minutos} minutos`
+		: `${Math.round(minutos / 60)} horas`;
+}
+
+/**
+ * Input do `/anuncio` (D-21).
+ *
+ * `mensagem` é **obrigatória**, ao contrário de `/live` e `/post`: um aviso é o
+ * texto: um título sozinho não avisa nada. `duracao` sai daqui já convertida em
+ * **milissegundos** — a chave conserva o nome do campo do modal, de onde o valor
+ * vem, mas o valor não é mais o texto digitado.
+ */
+export const avisoInputSchema = z
+	.object({
+		titulo: z
+			.string()
+			.trim()
+			.min(1, "o título não pode ficar vazio")
+			.max(LIMITS.title, `o título passa de ${LIMITS.title} caracteres`),
+
+		mensagem: z
+			.string()
+			.trim()
+			.min(1, "o aviso precisa de um texto")
+			.max(
+				LIMITS.description,
+				`a mensagem passa de ${LIMITS.description} caracteres`,
+			),
+
+		duracao: z
+			.string()
+			.trim()
+			.transform((texto, ctx) => {
+				const ms = parseDuracao(texto);
+
+				if (ms === null) {
+					ctx.addIssue({
+						code: "custom",
+						message:
+							"a duração precisa ser um número com unidade, como 30m, 2h ou 1d",
+					});
+					return z.NEVER;
+				}
+
+				if (ms < config.avisos.minMs) {
+					ctx.addIssue({
+						code: "custom",
+						message: `a duração mínima é de ${formatarMinutos(config.avisos.minMs)}`,
+					});
+					return z.NEVER;
+				}
+
+				if (ms > config.avisos.maxMs) {
+					ctx.addIssue({
+						code: "custom",
+						message: `a duração máxima é de ${Math.round(config.avisos.maxMs / 86_400_000)} dias`,
+					});
+					return z.NEVER;
+				}
+
+				return ms;
+			})
+			.optional(),
+	})
+	.strict();
+
+export type AvisoInput = z.infer<typeof avisoInputSchema>;
 
 /** Traduz falha de validação para linguagem de usuário, sem vazar o ZodError. */
 export function formatIssues(error: z.ZodError): string {

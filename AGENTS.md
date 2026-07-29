@@ -195,7 +195,7 @@ nenhum.
 
 ## Restrição de canal
 
-Os três comandos só executam no canal da staff (D-11). Duas camadas:
+Todos os comandos só executam no canal da staff (D-11). Duas camadas:
 
 - **Código** (autoritativo): `interaction.channelId !== config.channels.staff`
   → recusa efêmera. Mensagem genérica, sem revelar qual é o canal correto.
@@ -318,8 +318,10 @@ obrigatoriamente:
 2. Cargo não autorizado → recusa, e **nenhuma** publicação acontece.
 3. A menção está em `content`, não no embed, e `allowedMentions` bate com o cargo.
 4. Mensagem anterior inexistente (`10008`) → fluxo continua, não lança.
-5. `/live` deleta as anteriores; `/post` **nunca** deleta (RN-07).
-6. `/off` sem live ativa → recusa sem publicar (D-02).
+5. `/live` e `/off` deletam tudo do bot no canal (anúncio anterior **e** avisos);
+   `/anuncio` deleta só avisos; `/post` **nunca** deleta (RN-07, D-22).
+6. `/off` sem live ativa → recusa sem publicar (D-02). Aviso não conta como live
+   ativa (D-22).
 7. Comando fora do canal da staff → recusa sem publicar (D-11).
 8. **Cancelar não publica nada** — nem anúncio, nem log.
 9. **Timeout não publica nada** e remove os componentes.
@@ -330,8 +332,12 @@ obrigatoriamente:
 14. Modal fechado sem enviar → nada publicado, nada a editar na tela.
 15. Campo opcional em branco vira chave **ausente**, não `""` (D-16).
 16. `/test-…` publica no canal da staff, com `roleId: null` e
-    `replacePrevious: false`, e **não** gera log (D-19). São as invariantes que
+    `replace: "nada"`, e **não** gera log (D-19). São as invariantes que
     protegem o canal da staff de ter o log apagado.
+17. A vassoura de avisos varre **apenas** o canal de lives, nunca o da staff
+    (D-21) — lá moram o log de auditoria e o aviso de `/test-anuncio`.
+18. Aviso com campo `Expira` ausente ou ilegível expira em `publicação + 6h`.
+    Nenhum caminho produz aviso imortal (D-21).
 
 ### Convenções
 

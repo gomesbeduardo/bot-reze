@@ -4,7 +4,10 @@ import {
 	type ModalSubmitInteraction,
 	TextChannel,
 } from "discord.js";
-import { publishAnnouncement } from "../services/announce.js";
+import {
+	publishAnnouncement,
+	type ReplaceScope,
+} from "../services/announce.js";
 import { logAnnouncementSafely } from "../services/audit.js";
 import { authorize } from "../services/authorize.js";
 import { closePreview, requestConfirmation } from "../services/confirm.js";
@@ -21,8 +24,8 @@ export type AnnouncementPlan = {
 	targetChannelId: string;
 	/** `null` publica sem menção alguma — é o caso do `/off` e de todo teste. */
 	roleId: string | null;
-	/** `false` no /post: o canal de posts é histórico permanente (RN-07). */
-	replacePrevious: boolean;
+	/** O que sai do canal antes desta publicação. Ver `ReplaceScope` (D-22). */
+	replace: ReplaceScope;
 };
 
 /** Retornar `null` aborta antes do preview, com a mensagem já enviada ao usuário. */
@@ -45,8 +48,8 @@ export type CommandSpec = {
  *
  * As três garantias são aplicadas **aqui**, e não em cada comando: um comando
  * novo não tem como esquecer de desligar o ping ou de proteger o canal. Em
- * especial `replacePrevious: false` — no canal da staff, apagar "anúncios
- * anteriores do bot" apagaria o log de auditoria.
+ * especial `replace: "nada"` — no canal da staff, apagar "anúncios anteriores do
+ * bot" apagaria o log de auditoria.
  */
 function applyMode(
 	plan: AnnouncementPlan,
@@ -59,7 +62,7 @@ function applyMode(
 		...plan,
 		targetChannelId: staffChannelId,
 		roleId: null,
-		replacePrevious: false,
+		replace: "nada",
 	};
 }
 
@@ -177,7 +180,7 @@ async function publishFromModal(
 		channel: targetChannel,
 		embed: plan.embed,
 		roleId: plan.roleId,
-		replacePrevious: plan.replacePrevious,
+		replace: plan.replace,
 		botId,
 	});
 

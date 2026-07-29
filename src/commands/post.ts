@@ -38,7 +38,7 @@ export const postSpec: CommandSpec = {
 			targetChannelId: config.channels.posts,
 			roleId: config.roles.posts,
 			// RN-07: o canal de posts é histórico permanente — nunca remove nada.
-			replacePrevious: false,
+			replace: "nada",
 		};
 	},
 };

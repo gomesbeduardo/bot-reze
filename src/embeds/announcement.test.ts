@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../config/index.js";
 import {
+	buildAvisoEmbed,
 	buildLiveEmbed,
 	buildOffEmbed,
 	buildPostEmbed,
@@ -129,5 +130,35 @@ describe("detalhes", () => {
 		expect(
 			data.fields?.some((f) => f.name === config.embeds.detailsLabel),
 		).toBeFalsy();
+	});
+});
+
+describe("buildAvisoEmbed", () => {
+	const AGORA = new Date("2026-07-29T20:00:00.000Z");
+	const input = { titulo: "Live atrasada", mensagem: "Começa às 21h" };
+
+	it("usa a cor e o rótulo de aviso (D-21)", () => {
+		const { data } = buildAvisoEmbed(input, AGORA);
+
+		expect(data.color).toBe(config.colors.aviso);
+		expect(data.author?.name).toBe(config.embeds.aviso.title);
+		expect(data.title).toBe("Live atrasada");
+		expect(data.description).toBe("Começa às 21h");
+	});
+
+	// O prazo não é decoração: é onde ele fica guardado, já que não há
+	// persistência (D-01). O que o membro lê é o que a vassoura obedece.
+	it("grava o prazo como timestamp relativo do Discord", () => {
+		const { data } = buildAvisoEmbed(input, AGORA);
+		const campo = data.fields?.find(
+			(field) => field.name === config.embeds.aviso.expiresLabel,
+		);
+
+		expect(campo?.value).toBe("<t:1785355200:R>");
+	});
+
+	// A thumbnail é do /live (D-18): um aviso de imprevisto não é a live.
+	it("não leva thumbnail", () => {
+		expect(buildAvisoEmbed(input, AGORA).data.thumbnail).toBeUndefined();
 	});
 });
