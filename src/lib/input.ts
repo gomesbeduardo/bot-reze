@@ -4,6 +4,13 @@ import { z } from "zod";
 export const LIMITS = {
 	title: 256,
 	description: 4096,
+	/** Valor de campo do embed — bem menor que a descrição, e fácil de esbarrar. */
+	fieldValue: 1024,
+	/**
+	 * Teto de um input de modal. Menor que `description`: pedir mais faz o
+	 * Discord recusar o modal inteiro, não truncar o campo.
+	 */
+	modalText: 4000,
 } as const;
 
 /**
@@ -26,6 +33,22 @@ export const announcementInputSchema = z
 			.max(
 				LIMITS.description,
 				`a mensagem passa de ${LIMITS.description} caracteres`,
+			)
+			.optional(),
+
+		/**
+		 * Segundo bloco de texto, exibido como campo separado abaixo da descrição.
+		 *
+		 * Existe para o anúncio ter dois níveis de leitura — chamada curta e
+		 * detalhe — sem obrigar a escrever os dois. Cabe em `fieldValue`, não em
+		 * `description`: é campo de embed, com limite quatro vezes menor.
+		 */
+		detalhes: z
+			.string()
+			.trim()
+			.max(
+				LIMITS.fieldValue,
+				`os detalhes passam de ${LIMITS.fieldValue} caracteres`,
 			)
 			.optional(),
 

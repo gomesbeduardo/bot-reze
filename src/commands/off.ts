@@ -1,69 +1,76 @@
-import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
+import { TextInputStyle } from "discord.js";
 import { config } from "../config/index.js";
 import { buildOffEmbed } from "../embeds/announcement.js";
-import { formatIssues, offInputSchema } from "../lib/input.js";
+import { formatIssues, LIMITS, offInputSchema } from "../lib/input.js";
 import { captureOwnMessages } from "../services/announce.js";
-import { readOffOptions } from "./options.js";
-import { runAnnouncementCommand } from "./run-announcement.js";
-import type { Command } from "./types.js";
+import { readModalFields } from "../services/modal.js";
+import type { CommandSpec } from "./run-announcement.js";
 
-export const off: Command = {
-	data: new SlashCommandBuilder()
-		.setName("off")
-		.setDescription("Anuncia o encerramento da live")
-		.addStringOption((o) =>
-			o
-				.setName("mensagem")
-				.setDescription("Agradecimento (opcional — há um texto padrão)"),
-		)
-		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-		.setDMPermission(false),
+const modal = {
+	title: "Encerrar live",
+	fields: [
+		{
+			id: "mensagem",
+			label: "Agradecimento (opcional)",
+			style: TextInputStyle.Paragraph,
+			required: false,
+			maxLength: LIMITS.modalText,
+			placeholder: "Em branco usa o texto padrão de despedida.",
+		},
+	],
+};
 
-	async execute(interaction) {
-		await runAnnouncementCommand(
-			interaction,
-			config.channels.lives,
-			async (_interaction, targetChannel) => {
-				const botId = interaction.client.user?.id;
+export const offSpec: CommandSpec = {
+	name: "off",
+	description: "Anuncia o encerramento da live",
+	modal,
+	targetChannelId: config.channels.lives,
 
-				if (!botId) {
-					await interaction.editReply(
-						"Bot não está pronto. Tente de novo em instantes.",
-					);
-					return null;
-				}
+	async buildPlan({ submitted, targetChannel, mode }) {
+		const parsed = offInputSchema.safeParse(readModalFields(submitted, modal));
 
-				// RN-14: sem live ativa, o comando é recusado. Publicar um
-				// "live encerrada" sem live havida pingaria @Live à toa — e
-				// notificação sem informação treina o membro a ignorar o cargo.
-				const ativos = await captureOwnMessages(targetChannel, botId);
+		if (!parsed.success) {
+			await submitted.editReply(formatIssues(parsed.error));
+			return null;
+		}
 
-				if (ativos.length === 0) {
-					await interaction.editReply(
-						"Não há live ativa para encerrar. Nada foi publicado.",
-					);
-					return null;
-				}
+		// D-02: sem live ativa, o comando é recusado — anunciar o fim de uma live
+		// que nunca houve é afirmar algo falso, e o embed cinza ficaria no canal
+		// até o próximo /live (D-03).
+		//
+		// A checagem não se aplica ao teste: ali o destino é o canal da staff, e
+		// exigir uma live real no ar para conferir a aparência do embed
+		// inverteria o propósito do modo.
+		if (mode === "producao") {
+			const botId = submitted.client.user?.id;
 
-				const parsed = offInputSchema.safeParse(readOffOptions(interaction));
+			if (!botId) {
+				await submitted.editReply(
+					"Bot não está pronto. Tente de novo em instantes.",
+				);
+				return null;
+			}
 
-				if (!parsed.success) {
-					await interaction.editReply(formatIssues(parsed.error));
-					return null;
-				}
+			const ativos = await captureOwnMessages(targetChannel, botId);
 
-				return {
-					command: "off",
-					titulo: config.embeds.off.title,
-					embed: buildOffEmbed(parsed.data),
-					targetChannelId: config.channels.lives,
-					// Encerramento não pinga @Live: quem precisava saber já foi
-					// notificado no /live. Ping de despedida só treina o membro a
-					// silenciar o cargo, custando a notificação que importa.
-					roleId: null,
-					replacePrevious: true,
-				};
-			},
-		);
+			if (ativos.length === 0) {
+				await submitted.editReply(
+					"Não há live ativa para encerrar. Nada foi publicado.",
+				);
+				return null;
+			}
+		}
+
+		return {
+			command: "off",
+			titulo: config.embeds.off.title,
+			embed: buildOffEmbed(parsed.data),
+			targetChannelId: config.channels.lives,
+			// Encerramento não pinga @Live: quem precisava saber já foi
+			// notificado no /live. Ping de despedida só treina o membro a
+			// silenciar o cargo, custando a notificação que importa (D-15).
+			roleId: null,
+			replacePrevious: true,
+		};
 	},
 };

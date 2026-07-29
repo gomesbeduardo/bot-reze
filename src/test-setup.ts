@@ -16,6 +16,7 @@ const FAKE = {
 	ROLE_LIVE_ID: "300000000000000002",
 	ROLE_POSTS_ID: "300000000000000003",
 	STREAMER_NAME: "Reze",
+	EMBED_THUMBNAIL_URL: "https://exemplo.invalid/thumb.png",
 };
 
 for (const [chave, valor] of Object.entries(FAKE)) {
