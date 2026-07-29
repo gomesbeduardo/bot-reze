@@ -98,6 +98,10 @@ await channel.send({
 Sem ele, a menção pode ser suprimida. E ele é também a trava de segurança: só o
 que está listado pode pingar. Nunca omitir, nunca usar `parse: ['everyone']`.
 
+Isso vale igualmente para publicação que **não** notifica ninguém — caso do
+`/off` (D-15). O correto é `allowedMentions: { parse: [] }`; omitir o campo
+entrega a decisão ao default do Discord.
+
 ### 4. Mensagem já deletada não é erro
 
 Se alguém apagou o anúncio na mão, `.delete()` estoura `10008 Unknown Message`.

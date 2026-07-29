@@ -1,6 +1,6 @@
 import { EmbedBuilder } from "discord.js";
 import { config } from "../config/index.js";
-import type { AnnouncementInput } from "../lib/input.js";
+import type { AnnouncementInput, OffInput } from "../lib/input.js";
 
 /**
  * Builders puros. Sem I/O, sem dependência de interação — é o que permite
@@ -41,12 +41,17 @@ export function buildLiveEmbed(input: AnnouncementInput): EmbedBuilder {
 	return withOptionalFields(embed, input);
 }
 
-/** ⚫ Live Encerrada — cinza (§9 do PRD). Sem parâmetros: mensagem padrão. */
-export function buildOffEmbed(): EmbedBuilder {
+/**
+ * ⚫ Live Encerrada — cinza (§9 do PRD).
+ *
+ * A mensagem de agradecimento é opcional: sem ela, o embed cai no texto padrão
+ * do config, para o encerramento nunca sair sem despedida.
+ */
+export function buildOffEmbed(input: OffInput = {}): EmbedBuilder {
 	return new EmbedBuilder()
 		.setColor(config.colors.off)
 		.setTitle(config.embeds.off.title)
-		.setDescription(config.embeds.off.description)
+		.setDescription(input.mensagem ?? config.embeds.off.description)
 		.setTimestamp()
 		.setFooter({ text: config.streamer.name });
 }

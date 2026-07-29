@@ -53,12 +53,25 @@ describe("buildLiveEmbed", () => {
 });
 
 describe("buildOffEmbed", () => {
-	it("usa cor cinza e a mensagem padrão", () => {
+	it("usa cor cinza e cai na mensagem padrão sem input", () => {
 		const { data } = buildOffEmbed();
 
 		expect(data.color).toBe(config.colors.off);
 		expect(data.title).toBe(config.embeds.off.title);
 		expect(data.description).toBe(config.embeds.off.description);
+	});
+
+	it("cai na mensagem padrão quando o agradecimento não é informado", () => {
+		const { data } = buildOffEmbed({});
+
+		expect(data.description).toBe(config.embeds.off.description);
+	});
+
+	it("usa o agradecimento informado no lugar do padrão", () => {
+		const { data } = buildOffEmbed({ mensagem: "valeu demais, galera" });
+
+		expect(data.description).toBe("valeu demais, galera");
+		expect(data.title).toBe(config.embeds.off.title);
 	});
 });
 

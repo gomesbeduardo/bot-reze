@@ -28,10 +28,14 @@ ativo".
 **Decisão**: se não houver anúncio do bot no canal de lives, `/off` responde de
 forma efêmera ("não há live ativa") e não publica nada.
 
-**Porquê**: RN-09 torna a menção obrigatória. Publicar um "live encerrada" sem
-live havida pingaria o cargo `@Live` à toa — exatamente o ruído que o modelo
-opt-in da §6 tenta evitar. Notificação sem informação treina o membro a ignorar
-o cargo.
+**Porquê**: anunciar o encerramento de uma live que nunca houve é
+desinformação — o canal passa a afirmar que existiu uma transmissão. Some-se a
+isso que o embed cinza ocuparia o canal de lives até o próximo `/live` (D-03),
+comunicando algo falso o tempo todo.
+
+*(Atualizado pela D-15: o motivo original era o ping desperdiçado do `@Live`.
+Como o `/off` deixou de notificar, o que sustenta a regra é o conteúdo falso,
+não a notificação.)*
 
 ---
 
@@ -227,3 +231,34 @@ ausente.
 
 Capturar a lista **antes** de publicar evita ter que excluir a mensagem
 recém-criada da varredura — a lista simplesmente não a contém.
+
+---
+
+## D-15 — `/off` não notifica, e agradece com mensagem opcional
+
+**Decisão**: o anúncio de encerramento é publicado **sem menção alguma** —
+`content` sem `<@&…>` e `allowedMentions: { parse: [] }`. O `/off` ganha uma
+opção `mensagem` (agradecimento), que cai num texto padrão quando ausente.
+
+**Porquê**: notificar o fim de uma live convoca gente para algo que já acabou.
+Quem precisava saber foi notificado pelo `/live`; quem chega depois lê o embed
+cinza sem ser interrompido. Cada ping sem ação possível do outro lado gasta o
+crédito do cargo `@Live`, e um cargo silenciado não entrega a notificação que
+importa — a do próximo `/live`.
+
+O agradecimento existe porque uma despedida genérica repetida toda semana vira
+ruído visual. Sendo opcional com fallback, o encerramento nunca sai sem
+despedida e nunca obriga a staff a escrever uma.
+
+**Consequências**:
+
+- `AnnouncementPlan.roleId`, `PublishOptions.roleId` e o preview aceitam `null`.
+  `null` significa "publica sem notificar", nunca "esqueci de configurar".
+- **`allowedMentions` continua explícito no caso `null`** — `{ parse: [] }`, não
+  omissão. Omitir deixa o default do Discord decidir, que é o que a trava do
+  `AGENTS.md` proíbe.
+- O preview informa "Não notifica ninguém" em vez do cargo, para a confirmação
+  continuar sendo uma decisão informada (D-13).
+- A RN-09 passa a valer para publicações que convocam; a D-02 (recusar `/off`
+  sem live ativa) segue de pé por outro motivo: anunciar o fim de uma live que
+  nunca houve é desinformação, pingue ou não.
