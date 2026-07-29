@@ -5,7 +5,7 @@
 | **Produto** | Bot privado de anúncios para Discord |
 | **Versão do documento** | 1.1 |
 | **Status** | Aprovado para implementação |
-| **Escopo desta versão** | MVP — três comandos de anúncio, operados por um painel de staff |
+| **Escopo desta versão** | MVP — quatro comandos de anúncio, operados por um painel de staff |
 | **Fora de escopo** | Dashboard web, banco de dados, integrações com plataformas de streaming |
 
 ### Changelog
@@ -72,7 +72,9 @@ Sem dashboard, sem banco de dados, sem integrações externas.
 
 ## 5. Escopo do MVP
 
-Três slash commands, registrados por guild: `/live`, `/off`, `/post`.
+Quatro slash commands, registrados por guild: `/live`, `/off`, `/post`,
+`/anuncio` — cada um com o gêmeo `/test-…` (D-19), totalizando 8 comandos
+registrados.
 
 ---
 
@@ -98,7 +100,7 @@ Staff decide
         ↓
 Publicação no canal de destino, com menção ao cargo
         ↓
-Remoção do anúncio anterior (apenas /live e /off)
+Remoção conforme o escopo do comando (D-22)
         ↓
 Registro no log de auditoria do canal da staff
 ```
@@ -145,6 +147,27 @@ Após a confirmação:
 2. **Não remove nada** — o canal é histórico permanente (RN-07).
 3. Registra no log.
 
+### 6.5 `/anuncio`
+
+**Parâmetros**: Título (obrigatório) · Aviso (obrigatório) · Duração (opcional)
+
+Publica no canal de lives um aviso de imprevisto — live atrasada, queda de
+energia, live cancelada — que se autodestrói ao fim do prazo. A duração aceita
+`30m`, `2h`, `1d`; número puro é lido como horas; em branco, 6h (RN-20).
+
+Após a confirmação:
+1. Captura os avisos existentes no canal de lives.
+2. Publica a nova Embed, mencionando `@Live`.
+3. Remove os avisos capturados — o anúncio de live/off **não** é tocado (D-22).
+4. Registra no log.
+
+**Não exige live ativa**: ao contrário do `/off` (RN-14), o imprevisto mais comum
+é justamente o que acontece sem live no ar.
+
+O prazo é gravado no próprio embed como timestamp dinâmico do Discord, e uma
+varredura periódica do canal remove o que venceu (D-21). Não há estado em disco:
+o canal continua sendo a fonte de verdade.
+
 ---
 
 ## 7. Regras de negócio
@@ -186,7 +209,8 @@ Após a confirmação:
 | `/live` | `@Live` | Lives |
 | `/off` | *nenhum* | Lives |
 | `/post` | `@Posts` | Posts |
-| `/test-live`, `/test-off`, `/test-post` | *nenhum* | Staff |
+| `/anuncio` | `@Live` | Lives |
+| Todos os `/test-…` | *nenhum* | Staff |
 
 | # | Regra |
 | --- | --- |
@@ -199,6 +223,13 @@ Após a confirmação:
 | **RN-12** | Toda publicação bem-sucedida gera registro no canal da staff: autor, comando, título, canal de destino e horário |
 | **RN-16** | Cancelamentos, expirações e recusas não são registrados — audita-se o que foi ao ar |
 | **RN-17** | O log nunca notifica ninguém |
+
+### Avisos temporários
+
+| # | Regra |
+| --- | --- |
+| **RN-20** | Todo aviso do `/anuncio` expira sozinho: prazo informado ou 6h. Nenhum caminho de falha produz aviso permanente |
+| **RN-21** | O anúncio de live/off tem precedência sobre o aviso: `/live` e `/off` removem avisos, e o `/anuncio` nunca remove o anúncio |
 
 ---
 
@@ -213,7 +244,8 @@ Consequências assumidas:
   (RN-09). A exceção é o `/off`: o encerramento informa quem já está no canal,
   não convoca ninguém (D-15). Não há mecanismo de supressão configurável.
 - Por isso mesmo, **toda notificação precisa valer a pena**. É o que justifica a
-  RN-11 (confirmação) e a RN-14 (`/off` sem live é recusado): notificação sem
+  RN-11 (confirmação), a RN-14 (`/off` sem live é recusado) e a RN-20 (o aviso
+  expira sozinho): notificação sem
   informação treina o membro a ignorar o cargo, e um cargo ignorado não cumpre
   função nenhuma.
 - Os cargos não são mencionáveis por membros comuns (RN-15) — cargo de
@@ -228,6 +260,7 @@ Consequências assumidas:
 | **Live** | Vermelho | 🔴 AO VIVO | Nome da live · descrição · detalhes (se informados) · link (se informado) · thumbnail fixa · timestamp |
 | **Off** | Cinza | ⚫ Live Encerrada | Agradecimento informado ou texto padrão · timestamp |
 | **Post** | Azul | 📢 Novo Post | Descrição · detalhes (se informados) · link · timestamp |
+| **Aviso** | Amarelo | ⚠️ AVISO | Título · texto · prazo de expiração · timestamp |
 
 O embed exibido no preview é **idêntico** ao publicado — é o mesmo objeto. Um
 preview que diverge da publicação é pior que preview nenhum.
