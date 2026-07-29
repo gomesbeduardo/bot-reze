@@ -35,6 +35,15 @@ const envSchema = z.object({
 	 */
 	EMBED_THUMBNAIL_URL: url.optional(),
 
+	/**
+	 * Texto de despedida do `/off` quando ninguém escreve um agradecimento.
+	 *
+	 * Vive no ambiente para não ficar versionado: é a voz de quem usa o bot, não
+	 * do bot. Opcional — sem ela, o embed cai num texto neutro, e o encerramento
+	 * nunca sai sem despedida (RN-18).
+	 */
+	OFF_DEFAULT_MESSAGE: z.string().trim().min(1).optional(),
+
 	HEALTHCHECK_URL: url.optional(),
 	ALERT_WEBHOOK_URL: url.optional(),
 
