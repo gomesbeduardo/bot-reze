@@ -51,17 +51,30 @@ export const config = {
 	},
 
 	embeds: {
-		live: { title: "🔴 AO VIVO" },
+		live: {
+			title: "🔴 AO VIVO",
+			/** Só o `/live` a exibe; `undefined` significa "embed sem imagem". */
+			thumbnailUrl: env.EMBED_THUMBNAIL_URL,
+		},
 		off: {
 			title: "⚫ Live Encerrada",
 			/** Fallback quando o `/off` não recebe mensagem de agradecimento. */
 			description: "Obrigado a quem acompanhou. Até a próxima!",
 		},
 		post: { title: "📢 Novo Post" },
+		/** Rótulo do segundo bloco de texto, comum a /live e /post. */
+		detailsLabel: "Detalhes",
 	},
 
 	/** Janela de decisão do preview antes de expirar (D-13). */
 	confirmationTimeoutMs: 120_000,
+
+	/**
+	 * Janela para preencher e enviar o modal. Generosa de propósito — escrever o
+	 * anúncio leva tempo — mas abaixo dos 15 minutos de validade do token da
+	 * interação, que é o teto real.
+	 */
+	modalTimeoutMs: 600_000,
 
 	/**
 	 * Quantas mensagens varrer no canal de lives ao procurar anúncios anteriores.

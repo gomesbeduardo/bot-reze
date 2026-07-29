@@ -262,3 +262,106 @@ despedida e nunca obriga a staff a escrever uma.
 - A RN-09 passa a valer para publicações que convocam; a D-02 (recusar `/off`
   sem live ativa) segue de pé por outro motivo: anunciar o fim de uma live que
   nunca houve é desinformação, pingue ou não.
+
+---
+
+## D-16 — Entrada por modal, não por opção de slash
+
+**Decisão**: todo comando abre um modal (`showModal`) em vez de receber os
+valores como opções do slash command. Os campos passam a ser `TextInput`, e a
+descrição vira `TextInputStyle.Paragraph`.
+
+**Porquê**: opção de slash é uma **caixa de uma linha**. Não aceita quebra de
+linha, o texto rola para o lado enquanto se digita, e não há rótulo explicando o
+que cada campo é. Na prática ninguém escreve mais que meia dúzia de palavras
+nela — o campo `mensagem` existia desde o MVP e era inutilizável. O modal não
+adiciona campo nenhum: torna usável o que já havia.
+
+**Consequência arquitetural — a exceção à regra de deferir primeiro**:
+`showModal` **precisa ser a primeira resposta da interação**. Não existe
+`deferReply` antes: deferir já é responder, e o Discord recusa o modal depois.
+
+Isso só é seguro porque `authorize()` é **síncrono** — checa cargo e canal
+usando o que já veio na interação, sem nenhuma ida à rede. A ordem passa a ser
+`autoriza → showModal → (envio) → deferReply`, e os 3 segundos continuam
+respeitados nos dois pontos. **Qualquer I/O que se queira mover para antes do
+modal quebra isso.**
+
+**Consequências**:
+
+- O fluxo tem duas interações: a do comando e a do envio do modal. Tudo depois
+  do envio (preview, confirmação, publicação, log) roda na **segunda**.
+- O preview continua existindo (D-13). O modal mostra o *formulário*; o preview
+  mostra o *embed pronto* — são coisas diferentes, e só a segunda revela como o
+  anúncio vai sair.
+- Modal aceita no máximo **5 campos**, só texto. É o teto de qualquer campo novo.
+- Modal fechado sem enviar não deixa nada na tela: `showModal` já consumiu a
+  resposta, e não há mensagem a editar.
+- Os comandos deixam de declarar opções. **Exige rodar `pnpm deploy-commands`**.
+
+---
+
+## D-17 — Segundo bloco de texto em campo próprio
+
+**Decisão**: `/live` e `/post` aceitam `detalhes` além de `mensagem`. A
+`mensagem` vira a descrição do embed; `detalhes` vira um **campo rotulado**
+abaixo dela.
+
+**Porquê**: um anúncio tem dois níveis de leitura — a chamada e o detalhe.
+Concatenar os dois na descrição devolveria um parágrafo único, que é exatamente
+o que se queria evitar; o rótulo em negrito do campo é o que os separa
+visualmente.
+
+Ambos são opcionais: o título sozinho continua sendo um anúncio válido.
+
+**Consequência**: `detalhes` é validado contra `LIMITS.fieldValue` (1024), e não
+contra `LIMITS.description` (4096) — campo de embed tem limite quatro vezes
+menor, e estourá-lo faz o Discord recusar o embed inteiro.
+
+---
+
+## D-18 — Thumbnail do `/live` vem do ambiente
+
+**Decisão**: o embed de `/live` exibe uma thumbnail fixa lida de
+`EMBED_THUMBNAIL_URL`. Opcional: sem a variável, o embed sai só com texto.
+Nenhum comando pede URL de imagem.
+
+**Porquê**: a imagem é sempre a mesma, então pedi-la a cada anúncio seria atrito
+puro. E ela é **conteúdo de quem usa o bot**, não do bot: trocar de dono não
+deve exigir commit, e a URL não tem por que viver no repositório. Mesmo
+tratamento do token e dos webhooks — `fly secrets set` em produção.
+
+Só no `/live` por decisão de produto: o anúncio de live é o que precisa chamar
+atenção; posts ficam em texto.
+
+---
+
+## D-19 — Modo teste: `/test-live`, `/test-off`, `/test-post`
+
+**Decisão**: cada comando tem um gêmeo `/test-…` que publica **no canal de onde
+o comando saiu** (o canal da staff), sem notificar ninguém e sem apagar nada.
+
+**Porquê**: a única forma de ver como o anúncio realmente fica era publicá-lo de
+verdade, pingando o cargo. O preview mostra o embed, mas não como ele se
+comporta no canal — ao lado de outras mensagens, com a menção acima. Testar não
+pode custar um ping.
+
+**As três garantias são aplicadas no orquestrador**, não em cada comando:
+
+| Garantia | Motivo |
+| --- | --- |
+| `roleId: null` | Teste que notifica não é teste. |
+| `targetChannelId` = canal da staff | Nada de teste no canal de anúncios. |
+| `replacePrevious: false` | **Crítico**: no canal da staff, "apagar anúncios anteriores do bot" apagaria o log de auditoria (RN-12). |
+
+Centralizá-las é o ponto: um comando novo não tem como esquecer nenhuma delas.
+
+**Consequências**:
+
+- Teste **não** gera log de auditoria: a RN-12 audita o que foi ao ar, e a
+  mensagem já está visível no próprio canal da staff.
+- `/test-off` **não** exige live ativa (D-02). Exigir uma live real no ar para
+  conferir a aparência do embed inverteria o propósito do modo.
+- Os dois modos compartilham modal, builder e preview. Um teste que percorresse
+  outro caminho não provaria nada sobre o comando real.
+- Passam a existir 6 comandos registrados.

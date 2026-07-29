@@ -19,6 +19,15 @@ function withOptionalFields(
 		embed.setDescription(input.mensagem);
 	}
 
+	// Campo próprio, e não emendado na descrição: o rótulo em negrito é o que
+	// separa visualmente a chamada do detalhe. Concatenar devolveria um bloco só.
+	if (input.detalhes) {
+		embed.addFields({
+			name: config.embeds.detailsLabel,
+			value: input.detalhes,
+		});
+	}
+
 	if (input.link) {
 		// setURL torna o título clicável; o campo extra garante que o link
 		// continue visível em clientes que não renderizam o título como link.
@@ -37,6 +46,11 @@ export function buildLiveEmbed(input: AnnouncementInput): EmbedBuilder {
 		.setTitle(input.titulo)
 		.setTimestamp()
 		.setFooter({ text: config.streamer.name });
+
+	// Só o /live a exibe. Vem do ambiente, então pode simplesmente não existir.
+	if (config.embeds.live.thumbnailUrl) {
+		embed.setThumbnail(config.embeds.live.thumbnailUrl);
+	}
 
 	return withOptionalFields(embed, input);
 }
