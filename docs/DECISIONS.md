@@ -365,3 +365,29 @@ Centralizá-las é o ponto: um comando novo não tem como esquecer nenhuma delas
 - Os dois modos compartilham modal, builder e preview. Um teste que percorresse
   outro caminho não provaria nada sobre o comando real.
 - Passam a existir 6 comandos registrados.
+
+---
+
+## D-20 — Textos de apresentação saem do código e vão para o ambiente
+
+**Decisão**: a despedida padrão do `/off` vem de `OFF_DEFAULT_MESSAGE`, junto com
+`EMBED_THUMBNAIL_URL` (D-18) e `STREAMER_NAME`. O literal que sobra em
+`config.ts` é neutro e serve só de rede de segurança para a variável ausente.
+
+**Porquê**: esses textos são a **voz de quem usa o bot**, não do bot. Versioná-los
+mistura duas coisas com ciclos de vida diferentes: o código muda quando a
+funcionalidade muda; a despedida muda quando a pessoa quiser, sem PR, sem CI,
+sem deploy de imagem. E o repositório não é o lugar de nada disso — trocar de
+dono não deve exigir commit, e o histórico do git não esquece.
+
+**Consequências**:
+
+- `config.ts` deixa de ser a fonte única de texto de apresentação. O que continua
+  valendo é que **nenhum literal de apresentação aparece fora de `config.ts`** —
+  ele passa a ler do ambiente em vez de declarar.
+- A variável é **opcional**. Obrigatória, derrubaria o bot no boot por causa de
+  um texto — desproporcional, quando existe um fallback aceitável. O encerramento
+  nunca sai sem despedida (RN-18) em nenhum dos dois caminhos.
+- `.env.example` documenta a chave e **nunca** o valor.
+- Em produção é `fly secrets set`, como o token. Não por sigilo criptográfico,
+  mas porque é o mecanismo que mantém o valor fora do repositório.

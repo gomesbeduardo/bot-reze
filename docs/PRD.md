@@ -170,7 +170,7 @@ Após a confirmação:
 | **RN-11** | Nenhuma publicação ocorre sem confirmação explícita da staff |
 | **RN-13** | A publicação da nova mensagem precede a remoção das anteriores |
 | **RN-14** | `/off` sem live ativa é recusado, sem publicar e sem notificar |
-| **RN-18** | `/off` aceita uma mensagem de agradecimento opcional; sem ela, o embed usa o texto padrão de despedida |
+| **RN-18** | `/off` aceita uma mensagem de agradecimento opcional; sem ela, o embed usa a despedida padrão de `OFF_DEFAULT_MESSAGE` (D-20) |
 | **RN-19** | Os campos de todo comando são preenchidos em modal, não em opção de slash (D-16) |
 | **RN-20** | `/live` e `/post` aceitam um segundo bloco de texto opcional (`detalhes`), exibido como campo separado (D-17) |
 | **RN-21** | Cada comando tem um gêmeo `/test-…` que publica no canal da staff, sem notificar ninguém e sem remover nada (D-19) |
