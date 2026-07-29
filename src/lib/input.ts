@@ -48,6 +48,28 @@ export const announcementInputSchema = z
 
 export type AnnouncementInput = z.infer<typeof announcementInputSchema>;
 
+/**
+ * Input do `/off` (RN-18).
+ *
+ * Sem título e sem link: o encerramento tem título fixo e o único campo livre é
+ * o agradecimento, que cai no padrão do config quando não vem.
+ */
+export const offInputSchema = z
+	.object({
+		mensagem: z
+			.string()
+			.trim()
+			.min(1, "a mensagem não pode ficar vazia")
+			.max(
+				LIMITS.description,
+				`a mensagem passa de ${LIMITS.description} caracteres`,
+			)
+			.optional(),
+	})
+	.strict();
+
+export type OffInput = z.infer<typeof offInputSchema>;
+
 /** Traduz falha de validação para linguagem de usuário, sem vazar o ZodError. */
 export function formatIssues(error: z.ZodError): string {
 	return error.issues.map((issue) => `• ${issue.message}`).join("\n");

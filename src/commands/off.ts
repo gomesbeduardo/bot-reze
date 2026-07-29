@@ -1,7 +1,9 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { config } from "../config/index.js";
 import { buildOffEmbed } from "../embeds/announcement.js";
+import { formatIssues, offInputSchema } from "../lib/input.js";
 import { captureOwnMessages } from "../services/announce.js";
+import { readOffOptions } from "./options.js";
 import { runAnnouncementCommand } from "./run-announcement.js";
 import type { Command } from "./types.js";
 
@@ -9,6 +11,11 @@ export const off: Command = {
 	data: new SlashCommandBuilder()
 		.setName("off")
 		.setDescription("Anuncia o encerramento da live")
+		.addStringOption((o) =>
+			o
+				.setName("mensagem")
+				.setDescription("Agradecimento (opcional — há um texto padrão)"),
+		)
 		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 		.setDMPermission(false),
 
@@ -38,12 +45,22 @@ export const off: Command = {
 					return null;
 				}
 
+				const parsed = offInputSchema.safeParse(readOffOptions(interaction));
+
+				if (!parsed.success) {
+					await interaction.editReply(formatIssues(parsed.error));
+					return null;
+				}
+
 				return {
 					command: "off",
 					titulo: config.embeds.off.title,
-					embed: buildOffEmbed(),
+					embed: buildOffEmbed(parsed.data),
 					targetChannelId: config.channels.lives,
-					roleId: config.roles.live,
+					// Encerramento não pinga @Live: quem precisava saber já foi
+					// notificado no /live. Ping de despedida só treina o membro a
+					// silenciar o cargo, custando a notificação que importa.
+					roleId: null,
 					replacePrevious: true,
 				};
 			},

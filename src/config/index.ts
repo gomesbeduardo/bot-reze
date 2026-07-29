@@ -54,7 +54,8 @@ export const config = {
 		live: { title: "🔴 AO VIVO" },
 		off: {
 			title: "⚫ Live Encerrada",
-			description: "A live foi encerrada. Até a próxima!",
+			/** Fallback quando o `/off` não recebe mensagem de agradecimento. */
+			description: "Obrigado a quem acompanhou. Até a próxima!",
 		},
 		post: { title: "📢 Novo Post" },
 	},

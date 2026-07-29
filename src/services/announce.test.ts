@@ -73,6 +73,23 @@ describe("publishAnnouncement", () => {
 		});
 	});
 
+	it("publica sem menção alguma quando roleId é null (/off)", async () => {
+		const channel = fakeChannel([], []);
+
+		await publishAnnouncement({
+			channel,
+			embed: new EmbedBuilder().setTitle("Live Encerrada"),
+			roleId: null,
+			replacePrevious: true,
+			botId: BOT_ID,
+		});
+
+		const payload = channel.send.mock.calls[0][0];
+		expect(payload.content).toBeUndefined();
+		// Sem cargo, allowedMentions continua explícito — bloqueando tudo.
+		expect(payload.allowedMentions).toEqual({ parse: [] });
+	});
+
 	// D-14: deletar antes de publicar arriscaria canal vazio se o send falhasse.
 	it("publica ANTES de deletar as anteriores", async () => {
 		const ordem: string[] = [];

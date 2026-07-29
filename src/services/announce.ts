@@ -47,8 +47,12 @@ export async function deleteMessages(
 export type PublishOptions = {
 	channel: TextChannel;
 	embed: EmbedBuilder;
-	/** Cargo a notificar. A menção vai no `content` — embed não notifica ninguém (RN-09). */
-	roleId: string;
+	/**
+	 * Cargo a notificar. A menção vai no `content` — embed não notifica ninguém
+	 * (RN-09). `null` publica sem notificar ninguém, como no `/off`: o
+	 * encerramento é informação de quem já estava assistindo, não convite.
+	 */
+	roleId: string | null;
 	/** Remover anúncios anteriores do bot. `false` no /post, que é histórico (RN-07). */
 	replacePrevious: boolean;
 	botId: string;
@@ -78,10 +82,11 @@ export async function publishAnnouncement(
 	const publicada = await channel.send({
 		// A menção precisa estar aqui, no content. Dentro do embed ela renderiza
 		// o nome do cargo e NÃO dispara notificação alguma (RN-09).
-		content: `<@&${roleId}>`,
+		...(roleId ? { content: `<@&${roleId}>` } : {}),
 		embeds: [embed],
-		// Trava explícita: só este cargo pode ser notificado por esta mensagem.
-		allowedMentions: { roles: [roleId] },
+		// Trava explícita, nos dois casos: ou só este cargo pode ser notificado,
+		// ou ninguém pode. Nunca omitir o campo.
+		allowedMentions: roleId ? { roles: [roleId] } : { parse: [] },
 	});
 
 	await deleteMessages(anteriores);

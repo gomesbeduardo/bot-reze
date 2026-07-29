@@ -17,7 +17,8 @@ export type AnnouncementPlan = {
 	/** O embed já montado — publicado sem reconstrução (D-13). */
 	embed: EmbedBuilder;
 	targetChannelId: string;
-	roleId: string;
+	/** `null` publica sem menção alguma — é o caso do `/off`. */
+	roleId: string | null;
 	/** `false` no /post: o canal de posts é histórico permanente (RN-07). */
 	replacePrevious: boolean;
 };
