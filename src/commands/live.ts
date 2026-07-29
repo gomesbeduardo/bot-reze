@@ -37,8 +37,10 @@ export const liveSpec: CommandSpec = {
 			embed: buildLiveEmbed(parsed.data),
 			targetChannelId: config.channels.lives,
 			roleId: config.roles.live,
-			// RN-06: o canal de lives mantém exatamente um anúncio ativo.
-			replacePrevious: true,
+			// RN-06: o canal de lives mantém exatamente um anúncio ativo. E leva
+			// os avisos junto: aviso é temporário, e o que ele avisava perdeu o
+			// sentido no momento em que a live entrou no ar (D-22).
+			replace: "tudo",
 		};
 	},
 };

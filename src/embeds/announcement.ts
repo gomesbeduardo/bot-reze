@@ -1,6 +1,7 @@
 import { EmbedBuilder } from "discord.js";
 import { config } from "../config/index.js";
-import type { AnnouncementInput, OffInput } from "../lib/input.js";
+import { formatExpiry } from "../lib/expiry.js";
+import type { AnnouncementInput, AvisoInput, OffInput } from "../lib/input.js";
 
 /**
  * Builders puros. Sem I/O, sem dependência de interação — é o que permite
@@ -66,6 +67,33 @@ export function buildOffEmbed(input: OffInput = {}): EmbedBuilder {
 		.setColor(config.colors.off)
 		.setTitle(config.embeds.off.title)
 		.setDescription(input.mensagem ?? config.embeds.off.description)
+		.setTimestamp()
+		.setFooter({ text: config.streamer.name });
+}
+
+/**
+ * ⚠️ AVISO — amarelo, temporário (D-21).
+ *
+ * O `author.name` não é só estilo: é o que identifica esta mensagem como aviso
+ * para o `/anuncio`, para o `/off` e para a vassoura. E o campo de expiração não
+ * é decoração — é onde o prazo fica guardado, já que não há persistência (D-01).
+ *
+ * `expiraEm` vem por parâmetro em vez de sair de um `Date.now()` aqui dentro:
+ * builder sem relógio próprio é builder puro, testável com instante fixo (D-10).
+ */
+export function buildAvisoEmbed(
+	input: AvisoInput,
+	expiraEm: Date,
+): EmbedBuilder {
+	return new EmbedBuilder()
+		.setColor(config.colors.aviso)
+		.setAuthor({ name: config.embeds.aviso.title })
+		.setTitle(input.titulo)
+		.setDescription(input.mensagem)
+		.addFields({
+			name: config.embeds.aviso.expiresLabel,
+			value: formatExpiry(expiraEm),
+		})
 		.setTimestamp()
 		.setFooter({ text: config.streamer.name });
 }

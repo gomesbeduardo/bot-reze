@@ -48,6 +48,8 @@ export const config = {
 		off: 0x9e9e9e,
 		post: 0x1e88e5,
 		preview: 0xffb300,
+		/** Amarelo do aviso temporário — distinto das três cores de anúncio. */
+		aviso: 0xfdd835,
 	},
 
 	embeds: {
@@ -69,6 +71,18 @@ export const config = {
 				env.OFF_DEFAULT_MESSAGE ?? "A live foi encerrada. Até a próxima!",
 		},
 		post: { title: "📢 Novo Post" },
+		aviso: {
+			/**
+			 * Também é o **discriminador** do aviso: é o `author.name` do embed, e
+			 * o que `isAviso` compara para saber que aquela mensagem é um aviso e
+			 * não um anúncio de live. Mudar este texto muda a classificação de
+			 * todos os avisos já publicados — os antigos deixam de ser
+			 * reconhecidos e só saem no próximo /live ou /off.
+			 */
+			title: "⚠️ AVISO",
+			/** Rótulo do campo que guarda o instante de expiração. */
+			expiresLabel: "Expira",
+		},
 		/** Rótulo do segundo bloco de texto, comum a /live e /post. */
 		detailsLabel: "Detalhes",
 	},
@@ -88,6 +102,22 @@ export const config = {
 	 * O canal mantém uma mensagem ativa, então 50 é folga larga (D-01).
 	 */
 	sweepLimit: 50,
+
+	/** Aviso temporário do `/anuncio` (D-21). */
+	avisos: {
+		/** Prazo quando ninguém escreve duração — e fallback de parse (D-21). */
+		defaultTtlMs: 6 * 60 * 60 * 1000,
+		/**
+		 * Intervalo da vassoura. Define a precisão da expiração: um aviso vence
+		 * no seu instante, mas só é removido na passagem seguinte. 60s é barato
+		 * (uma leitura de canal por minuto) e mantém o atraso imperceptível.
+		 */
+		janitorIntervalMs: 60_000,
+		/** Abaixo disso o aviso sumiria antes de ser lido. */
+		minMs: 5 * 60 * 1000,
+		/** Acima disso não é mais aviso temporário — é anúncio, e tem comando próprio. */
+		maxMs: 7 * 24 * 60 * 60 * 1000,
+	},
 } as const;
 
 export type Config = typeof config;

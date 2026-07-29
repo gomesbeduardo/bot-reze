@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { announcementInputSchema, LIMITS, offInputSchema } from "./input.js";
+import {
+	announcementInputSchema,
+	avisoInputSchema,
+	LIMITS,
+	offInputSchema,
+	parseDuracao,
+} from "./input.js";
 
 describe("announcementInputSchema", () => {
 	it("aceita apenas título — mensagem e link são opcionais (RN-03, RN-04)", () => {
@@ -151,5 +157,98 @@ describe("detalhes", () => {
 
 		expect(result.success).toBe(false);
 		expect(LIMITS.fieldValue).toBeLessThan(LIMITS.description);
+	});
+});
+
+const HORA = 60 * 60 * 1000;
+
+describe("parseDuracao", () => {
+	it.each([
+		["30m", 30 * 60 * 1000],
+		["2h", 2 * HORA],
+		["1d", 24 * HORA],
+		["12H", 12 * HORA],
+		["  45m  ", 45 * 60 * 1000],
+		["1,5h", 90 * 60 * 1000],
+		["1.5h", 90 * 60 * 1000],
+	])("converte %s em milissegundos", (texto, esperado) => {
+		expect(parseDuracao(texto)).toBe(esperado);
+	});
+
+	// Hora é a unidade implícita: é a escala do caso comum ("a live atrasou").
+	it("lê número sem unidade como horas", () => {
+		expect(parseDuracao("3")).toBe(3 * HORA);
+	});
+
+	it.each([
+		["unidade desconhecida", "2s"],
+		["unidade sem número", "h"],
+		["texto livre", "seis horas"],
+		["zero", "0h"],
+		["negativo", "-2h"],
+		["vazio", ""],
+	])("devolve null para %s", (_caso, texto) => {
+		expect(parseDuracao(texto)).toBeNull();
+	});
+});
+
+describe("avisoInputSchema", () => {
+	const base = { titulo: "Live atrasada", mensagem: "Começa às 21h" };
+
+	it("aceita título e mensagem, com duração opcional", () => {
+		expect(avisoInputSchema.safeParse(base).success).toBe(true);
+	});
+
+	// A diferença deliberada em relação a /live e /post: um título sozinho não
+	// avisa nada.
+	it("rejeita aviso sem mensagem", () => {
+		expect(avisoInputSchema.safeParse({ titulo: "Aviso" }).success).toBe(false);
+	});
+
+	it("rejeita aviso sem título", () => {
+		expect(avisoInputSchema.safeParse({ mensagem: "algo" }).success).toBe(
+			false,
+		);
+	});
+
+	it("converte a duração em milissegundos", () => {
+		const result = avisoInputSchema.parse({ ...base, duracao: "90m" });
+
+		expect(result.duracao).toBe(90 * 60 * 1000);
+	});
+
+	it("omite a duração quando não vem — quem chama aplica o padrão", () => {
+		expect(avisoInputSchema.parse(base).duracao).toBeUndefined();
+	});
+
+	it("rejeita duração abaixo do mínimo", () => {
+		const result = avisoInputSchema.safeParse({ ...base, duracao: "1m" });
+
+		expect(result.success).toBe(false);
+	});
+
+	it("rejeita duração acima do máximo", () => {
+		const result = avisoInputSchema.safeParse({ ...base, duracao: "30d" });
+
+		expect(result.success).toBe(false);
+	});
+
+	it("rejeita duração em formato irreconhecível", () => {
+		const result = avisoInputSchema.safeParse({
+			...base,
+			duracao: "até amanhã",
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	// .strict(): campo extra em input de comando é erro de programação.
+	it("rejeita campo desconhecido", () => {
+		const result = avisoInputSchema.safeParse({
+			...base,
+			link: "https://x.io",
+		});
+
+		expect(result.success).toBe(false);
 	});
 });
