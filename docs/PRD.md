@@ -170,17 +170,18 @@ Após a confirmação:
 | **RN-11** | Nenhuma publicação ocorre sem confirmação explícita da staff |
 | **RN-13** | A publicação da nova mensagem precede a remoção das anteriores |
 | **RN-14** | `/off` sem live ativa é recusado, sem publicar e sem notificar |
+| **RN-18** | `/off` aceita uma mensagem de agradecimento opcional; sem ela, o embed usa o texto padrão de despedida |
 
 ### Notificação
 
 | # | Regra |
 | --- | --- |
-| **RN-09** | A menção ao cargo é obrigatória em toda publicação |
+| **RN-09** | A menção ao cargo é obrigatória em toda publicação que notifica; `/off` é a única que não notifica (D-15) |
 
 | Evento | Cargo notificado | Canal de destino |
 | --- | --- | --- |
 | `/live` | `@Live` | Lives |
-| `/off` | `@Live` | Lives |
+| `/off` | *nenhum* | Lives |
 | `/post` | `@Posts` | Posts |
 
 | # | Regra |
@@ -204,8 +205,9 @@ voluntariamente os cargos `@Live` e `@Posts`.
 
 Consequências assumidas:
 
-- O bot **sempre** menciona o cargo correspondente (RN-09). Não há mecanismo de
-  supressão no MVP.
+- O bot menciona o cargo correspondente em toda publicação que convoca alguém
+  (RN-09). A exceção é o `/off`: o encerramento informa quem já está no canal,
+  não convoca ninguém (D-15). Não há mecanismo de supressão configurável.
 - Por isso mesmo, **toda notificação precisa valer a pena**. É o que justifica a
   RN-11 (confirmação) e a RN-14 (`/off` sem live é recusado): notificação sem
   informação treina o membro a ignorar o cargo, e um cargo ignorado não cumpre
@@ -220,7 +222,7 @@ Consequências assumidas:
 | Tipo | Cor | Título | Conteúdo |
 | --- | --- | --- | --- |
 | **Live** | Vermelho | 🔴 AO VIVO | Nome da live · descrição · link (se informado) · timestamp |
-| **Off** | Cinza | ⚫ Live Encerrada | Mensagem padrão · timestamp |
+| **Off** | Cinza | ⚫ Live Encerrada | Agradecimento informado ou texto padrão · timestamp |
 | **Post** | Azul | 📢 Novo Post | Descrição · link · timestamp |
 
 O embed exibido no preview é **idêntico** ao publicado — é o mesmo objeto. Um

@@ -16,7 +16,8 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
 - **Menção de cargo vai no `content`, nunca dentro do embed** — embed não
   notifica ninguém. Falha silenciosa que viola a RN-09 sem erro no log.
 - **`allowedMentions` sempre explícito**, listando só os cargos pretendidos.
-  Nunca omitir, nunca `parse: ['everyone']`.
+  Nunca omitir, nunca `parse: ['everyone']`. Publicação que não notifica leva
+  `{ parse: [] }` — omitir deixa o default do Discord decidir.
 - **Interação de botão também expira em 3s** — `deferUpdate()` é a primeira
   linha do handler de botão, igual ao `deferReply` do comando.
 - **`10008 Unknown Message` não é erro** — mensagem já deletada é estado
@@ -41,8 +42,11 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
 - **RN-06** — o canal de lives tem **exatamente um** anúncio ativo. Garantido por
   varredura do canal antes de publicar, não por ID salvo em arquivo (D-01).
 - **RN-07** — o canal de posts é histórico permanente. `/post` **nunca** deleta.
-- **RN-09** — menção obrigatória: `/live` e `/off` pingam `@Live`, `/post` pinga
-  `@Posts`.
+- **RN-09** — menção obrigatória em toda publicação que convoca: `/live` pinga
+  `@Live`, `/post` pinga `@Posts`. **`/off` não pinga ninguém** (D-15) — publica
+  com `allowedMentions: { parse: [] }`, nunca omitindo o campo.
+- **RN-18** — `/off` aceita `mensagem` de agradecimento opcional; sem ela, cai no
+  texto padrão do config. O encerramento nunca sai sem despedida.
 - **`/off` sem live ativa é recusado** — não publica e não pinga (D-02).
 - **RN-01** — autorização checada em **código**, não só em
   `default_member_permissions` (que o admin do servidor pode sobrescrever).

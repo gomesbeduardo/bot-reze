@@ -20,3 +20,12 @@ export function readAnnouncementOptions(
 		...(link !== null ? { link } : {}),
 	};
 }
+
+/** Idem para o `/off`, cujo único campo livre é o agradecimento. */
+export function readOffOptions(
+	interaction: ChatInputCommandInteraction,
+): Record<string, unknown> {
+	const mensagem = interaction.options.getString("mensagem");
+
+	return mensagem !== null ? { mensagem } : {};
+}

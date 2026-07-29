@@ -13,8 +13,8 @@ type ConfirmOptions = {
 	interaction: ChatInputCommandInteraction;
 	/** O embed que será publicado — exibido aqui sem reconstrução (D-13). */
 	embed: EmbedBuilder;
-	/** Cargo que será notificado, para a decisão ser informada. */
-	roleId: string;
+	/** Cargo que será notificado, ou `null` quando a publicação não pinga ninguém. */
+	roleId: string | null;
 	/** Canal de destino, mostrado no aviso. */
 	targetChannelId: string;
 };
@@ -50,7 +50,9 @@ export async function requestConfirmation(
 	const reply = await interaction.editReply({
 		content: [
 			"**Confira antes de publicar.**",
-			`Destino: <#${targetChannelId}> · Vai notificar <@&${roleId}>`,
+			`Destino: <#${targetChannelId}> · ${
+				roleId ? `Vai notificar <@&${roleId}>` : "Não notifica ninguém"
+			}`,
 		].join("\n"),
 		embeds: [embed],
 		components: [row],

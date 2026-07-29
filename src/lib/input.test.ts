@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementInputSchema, LIMITS } from "./input.js";
+import { announcementInputSchema, LIMITS, offInputSchema } from "./input.js";
 
 describe("announcementInputSchema", () => {
 	it("aceita apenas título — mensagem e link são opcionais (RN-03, RN-04)", () => {
@@ -89,5 +89,38 @@ describe("announcementInputSchema", () => {
 			const mensagens = result.error.issues.map((i) => i.message).join(" ");
 			expect(mensagens).toMatch(/URL|http/i);
 		});
+	});
+});
+
+describe("offInputSchema", () => {
+	it("aceita ausência de mensagem — o agradecimento é opcional (RN-18)", () => {
+		expect(offInputSchema.safeParse({}).success).toBe(true);
+	});
+
+	it("aceita o agradecimento informado", () => {
+		const result = offInputSchema.safeParse({ mensagem: "valeu, pessoal" });
+
+		expect(result.success).toBe(true);
+		if (!result.success) return;
+		expect(result.data.mensagem).toBe("valeu, pessoal");
+	});
+
+	it("rejeita mensagem só de espaços — vira string vazia após o trim", () => {
+		expect(offInputSchema.safeParse({ mensagem: "   " }).success).toBe(false);
+	});
+
+	it("rejeita mensagem acima do limite do embed", () => {
+		const result = offInputSchema.safeParse({
+			mensagem: "a".repeat(LIMITS.description + 1),
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	// .strict(): campo extra em input de comando é erro de programação.
+	it("rejeita campos que o /off não tem", () => {
+		expect(
+			offInputSchema.safeParse({ mensagem: "ok", titulo: "x" }).success,
+		).toBe(false);
 	});
 });
