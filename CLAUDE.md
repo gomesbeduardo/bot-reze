@@ -3,8 +3,10 @@
 > Quickref. Convenções completas em `AGENTS.md`. Decisões e porquês em `docs/DECISIONS.md`.
 > Requisito de produto em `docs/PRD.md`.
 
-Bot privado de anúncios para um único servidor Discord. Três slash commands:
-`/live`, `/off`, `/post`. Node + TypeScript + discord.js v14, hospedado no Fly.io.
+Bot privado de anúncios para um único servidor Discord. Três comandos —
+`/live`, `/off`, `/post` — cada um com um gêmeo `/test-…` que publica no canal
+da staff sem notificar ninguém (D-19). Os campos são preenchidos em **modal**,
+não em opção de slash (D-16). Node + TypeScript + discord.js v14, no Fly.io.
 
 ## Travas absolutas
 
@@ -13,6 +15,10 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
 - **`deferReply({ flags: MessageFlags.Ephemeral })` é a primeira linha de todo
   handler** — a interação expira em 3s. Nunca `interaction.reply()` antes de I/O.
   Nunca `ephemeral: true` (depreciado no v14).
+- **A única exceção é o modal**: `showModal` precisa ser a **primeira** resposta
+  da interação — deferir antes faz o Discord recusá-lo (D-16). A ordem é
+  `authorize() → showModal → (envio) → deferReply`. Só funciona porque
+  `authorize()` é síncrono. **Nenhum I/O pode entrar antes do `showModal`.**
 - **Menção de cargo vai no `content`, nunca dentro do embed** — embed não
   notifica ninguém. Falha silenciosa que viola a RN-09 sem erro no log.
 - **`allowedMentions` sempre explícito**, listando só os cargos pretendidos.
@@ -35,6 +41,11 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
   nunca no `fly.toml`. Em produção, `fly secrets set`.
 - **Todo input de comando validado com Zod `.strict()`** antes de qualquer
   chamada de API. Link inválido faz o Discord rejeitar o embed inteiro.
+- **Campo de modal em branco volta como `""`, não `null`** — `readModalFields`
+  omite a chave. Com `exactOptionalPropertyTypes`, `{ mensagem: "" }` passa por
+  `.optional()` e vira descrição vazia no embed.
+- **Comando novo ou campo novo exige `pnpm deploy-commands`** — o deploy do Fly
+  sobe o código, mas não registra slash command nenhum.
 - **Nunca usar npm ou yarn** — sempre pnpm.
 
 ## Regras de negócio que o código precisa honrar
@@ -47,6 +58,12 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
   com `allowedMentions: { parse: [] }`, nunca omitindo o campo.
 - **RN-18** — `/off` aceita `mensagem` de agradecimento opcional; sem ela, cai no
   texto padrão do config. O encerramento nunca sai sem despedida.
+- **RN-19** — os comandos `/test-…` publicam no canal da staff, **sem menção e
+  sem apagar nada**. As três garantias moram no orquestrador
+  (`run-announcement.ts`), nunca em cada comando — em especial
+  `replacePrevious: false`, porque no canal da staff apagar "mensagens
+  anteriores do bot" apagaria o log de auditoria (D-19).
+- **Teste não gera log de auditoria** — a RN-12 audita o que foi ao ar.
 - **`/off` sem live ativa é recusado** — não publica e não pinga (D-02).
 - **RN-01** — autorização checada em **código**, não só em
   `default_member_permissions` (que o admin do servidor pode sobrescrever).

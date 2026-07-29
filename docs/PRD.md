@@ -171,6 +171,9 @@ Após a confirmação:
 | **RN-13** | A publicação da nova mensagem precede a remoção das anteriores |
 | **RN-14** | `/off` sem live ativa é recusado, sem publicar e sem notificar |
 | **RN-18** | `/off` aceita uma mensagem de agradecimento opcional; sem ela, o embed usa o texto padrão de despedida |
+| **RN-19** | Os campos de todo comando são preenchidos em modal, não em opção de slash (D-16) |
+| **RN-20** | `/live` e `/post` aceitam um segundo bloco de texto opcional (`detalhes`), exibido como campo separado (D-17) |
+| **RN-21** | Cada comando tem um gêmeo `/test-…` que publica no canal da staff, sem notificar ninguém e sem remover nada (D-19) |
 
 ### Notificação
 
@@ -183,6 +186,7 @@ Após a confirmação:
 | `/live` | `@Live` | Lives |
 | `/off` | *nenhum* | Lives |
 | `/post` | `@Posts` | Posts |
+| `/test-live`, `/test-off`, `/test-post` | *nenhum* | Staff |
 
 | # | Regra |
 | --- | --- |
@@ -221,9 +225,9 @@ Consequências assumidas:
 
 | Tipo | Cor | Título | Conteúdo |
 | --- | --- | --- | --- |
-| **Live** | Vermelho | 🔴 AO VIVO | Nome da live · descrição · link (se informado) · timestamp |
+| **Live** | Vermelho | 🔴 AO VIVO | Nome da live · descrição · detalhes (se informados) · link (se informado) · thumbnail fixa · timestamp |
 | **Off** | Cinza | ⚫ Live Encerrada | Agradecimento informado ou texto padrão · timestamp |
-| **Post** | Azul | 📢 Novo Post | Descrição · link · timestamp |
+| **Post** | Azul | 📢 Novo Post | Descrição · detalhes (se informados) · link · timestamp |
 
 O embed exibido no preview é **idêntico** ao publicado — é o mesmo objeto. Um
 preview que diverge da publicação é pior que preview nenhum.

@@ -35,7 +35,10 @@ export async function handleInteraction(
 		const aviso = "Algo deu errado. Nada foi publicado — tente de novo.";
 
 		try {
-			if (interaction.deferred || interaction.replied) {
+			// Só quando há um reply deferido para atualizar. Com modal, a resposta
+			// da interação foi o `showModal` — o aviso ao usuário sai pelo próprio
+			// fluxo, na interação do envio, e `editReply` aqui falharia.
+			if (interaction.deferred) {
 				await interaction.editReply({
 					content: aviso,
 					embeds: [],

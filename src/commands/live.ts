@@ -1,52 +1,44 @@
-import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { config } from "../config/index.js";
 import { buildLiveEmbed } from "../embeds/announcement.js";
 import { announcementInputSchema, formatIssues } from "../lib/input.js";
-import { readAnnouncementOptions } from "./options.js";
-import { runAnnouncementCommand } from "./run-announcement.js";
-import type { Command } from "./types.js";
+import { readModalFields } from "../services/modal.js";
+import {
+	detalhesField,
+	linkField,
+	mensagemField,
+	tituloField,
+} from "./fields.js";
+import type { CommandSpec } from "./run-announcement.js";
 
-export const live: Command = {
-	data: new SlashCommandBuilder()
-		.setName("live")
-		.setDescription("Anuncia o início da live")
-		.addStringOption((o) =>
-			o.setName("titulo").setDescription("Nome da live").setRequired(true),
-		)
-		.addStringOption((o) =>
-			o.setName("mensagem").setDescription("Descrição (opcional)"),
-		)
-		.addStringOption((o) =>
-			o.setName("link").setDescription("Link da live (opcional)"),
-		)
-		// Camada de UX da autorização; a trava real está em authorize() (D-06).
-		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-		.setDMPermission(false),
+const modal = {
+	title: "Anunciar live",
+	fields: [tituloField, mensagemField, detalhesField, linkField],
+};
 
-	async execute(interaction) {
-		await runAnnouncementCommand(
-			interaction,
-			config.channels.lives,
-			async () => {
-				const parsed = announcementInputSchema.safeParse(
-					readAnnouncementOptions(interaction),
-				);
+export const liveSpec: CommandSpec = {
+	name: "live",
+	description: "Anuncia o início da live",
+	modal,
+	targetChannelId: config.channels.lives,
 
-				if (!parsed.success) {
-					await interaction.editReply(formatIssues(parsed.error));
-					return null;
-				}
-
-				return {
-					command: "live",
-					titulo: parsed.data.titulo,
-					embed: buildLiveEmbed(parsed.data),
-					targetChannelId: config.channels.lives,
-					roleId: config.roles.live,
-					// RN-06: o canal de lives mantém exatamente um anúncio ativo.
-					replacePrevious: true,
-				};
-			},
+	async buildPlan({ submitted }) {
+		const parsed = announcementInputSchema.safeParse(
+			readModalFields(submitted, modal),
 		);
+
+		if (!parsed.success) {
+			await submitted.editReply(formatIssues(parsed.error));
+			return null;
+		}
+
+		return {
+			command: "live",
+			titulo: parsed.data.titulo,
+			embed: buildLiveEmbed(parsed.data),
+			targetChannelId: config.channels.lives,
+			roleId: config.roles.live,
+			// RN-06: o canal de lives mantém exatamente um anúncio ativo.
+			replacePrevious: true,
+		};
 	},
 };

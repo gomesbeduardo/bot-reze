@@ -2,21 +2,23 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
-	type ChatInputCommandInteraction,
 	type EmbedBuilder,
+	type ModalSubmitInteraction,
 } from "discord.js";
+import type { Mode } from "../commands/types.js";
 import { config } from "../config/index.js";
 
 export type ConfirmationResult = "publicar" | "cancelado" | "expirado";
 
 type ConfirmOptions = {
-	interaction: ChatInputCommandInteraction;
+	interaction: ModalSubmitInteraction;
 	/** O embed que será publicado — exibido aqui sem reconstrução (D-13). */
 	embed: EmbedBuilder;
 	/** Cargo que será notificado, ou `null` quando a publicação não pinga ninguém. */
 	roleId: string | null;
 	/** Canal de destino, mostrado no aviso. */
 	targetChannelId: string;
+	mode: Mode;
 };
 
 /**
@@ -29,7 +31,7 @@ type ConfirmOptions = {
 export async function requestConfirmation(
 	options: ConfirmOptions,
 ): Promise<ConfirmationResult> {
-	const { interaction, embed, roleId, targetChannelId } = options;
+	const { interaction, embed, roleId, targetChannelId, mode } = options;
 
 	// O custom_id carrega o id da interação: duas execuções simultâneas não podem
 	// colidir nos botões uma da outra.
@@ -49,7 +51,9 @@ export async function requestConfirmation(
 
 	const reply = await interaction.editReply({
 		content: [
-			"**Confira antes de publicar.**",
+			mode === "teste"
+				? "**Teste.** Não vai para o canal de anúncios e não notifica ninguém."
+				: "**Confira antes de publicar.**",
 			`Destino: <#${targetChannelId}> · ${
 				roleId ? `Vai notificar <@&${roleId}>` : "Não notifica ninguém"
 			}`,
@@ -83,7 +87,7 @@ export async function requestConfirmation(
  * pior que botão ausente. Remover também impede duplo-clique publicar duas vezes.
  */
 export async function closePreview(
-	interaction: ChatInputCommandInteraction,
+	interaction: ModalSubmitInteraction,
 	content: string,
 ): Promise<void> {
 	await interaction.editReply({

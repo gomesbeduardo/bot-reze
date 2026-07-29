@@ -124,3 +124,32 @@ describe("offInputSchema", () => {
 		).toBe(false);
 	});
 });
+
+describe("detalhes", () => {
+	it("é opcional", () => {
+		expect(announcementInputSchema.safeParse({ titulo: "ok" }).success).toBe(
+			true,
+		);
+	});
+
+	it("aceita texto dentro do limite de campo do embed", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "ok",
+			detalhes: "a".repeat(LIMITS.fieldValue),
+		});
+
+		expect(result.success).toBe(true);
+	});
+
+	// Campo de embed tem limite bem menor que a descrição — passar disso faz o
+	// Discord recusar o embed inteiro.
+	it("rejeita texto acima do limite de campo, mesmo cabendo na descrição", () => {
+		const result = announcementInputSchema.safeParse({
+			titulo: "ok",
+			detalhes: "a".repeat(LIMITS.fieldValue + 1),
+		});
+
+		expect(result.success).toBe(false);
+		expect(LIMITS.fieldValue).toBeLessThan(LIMITS.description);
+	});
+});

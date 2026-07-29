@@ -28,6 +28,13 @@ const envSchema = z.object({
 	ROLE_LIVE_ID: snowflake,
 	ROLE_POSTS_ID: snowflake,
 
+	/**
+	 * Thumbnail fixa do embed de `/live`. Opcional: sem ela, o embed sai só com
+	 * texto. Vive no ambiente, e não no código, porque é conteúdo de quem usa o
+	 * bot — trocar de dono não deve exigir commit.
+	 */
+	EMBED_THUMBNAIL_URL: url.optional(),
+
 	HEALTHCHECK_URL: url.optional(),
 	ALERT_WEBHOOK_URL: url.optional(),
 
