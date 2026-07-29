@@ -39,6 +39,10 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
   mensagens, o que não a exige. Pedi-la dá poder sobre o servidor inteiro.
 - **Token só em variável de ambiente** — nunca em `config.ts`, nunca no git,
   nunca no `fly.toml`. Em produção, `fly secrets set`.
+- **Texto de apresentação também vem do ambiente** (D-20) —
+  `OFF_DEFAULT_MESSAGE`, `EMBED_THUMBNAIL_URL`, `STREAMER_NAME`. O literal em
+  `config.ts` é só fallback neutro; o valor real nunca entra no repositório, e
+  `.env.example` documenta a chave sem o valor.
 - **Todo input de comando validado com Zod `.strict()`** antes de qualquer
   chamada de API. Link inválido faz o Discord rejeitar o embed inteiro.
 - **Campo de modal em branco volta como `""`, não `null`** — `readModalFields`
@@ -56,8 +60,9 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
 - **RN-09** — menção obrigatória em toda publicação que convoca: `/live` pinga
   `@Live`, `/post` pinga `@Posts`. **`/off` não pinga ninguém** (D-15) — publica
   com `allowedMentions: { parse: [] }`, nunca omitindo o campo.
-- **RN-18** — `/off` aceita `mensagem` de agradecimento opcional; sem ela, cai no
-  texto padrão do config. O encerramento nunca sai sem despedida.
+- **RN-18** — `/off` aceita `mensagem` de agradecimento opcional; sem ela, cai na
+  despedida de `OFF_DEFAULT_MESSAGE` (D-20). O encerramento nunca sai sem
+  despedida.
 - **RN-19** — os comandos `/test-…` publicam no canal da staff, **sem menção e
   sem apagar nada**. As três garantias moram no orquestrador
   (`run-announcement.ts`), nunca em cada comando — em especial

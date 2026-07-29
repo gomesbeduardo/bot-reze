@@ -17,6 +17,7 @@ const FAKE = {
 	ROLE_POSTS_ID: "300000000000000003",
 	STREAMER_NAME: "Reze",
 	EMBED_THUMBNAIL_URL: "https://exemplo.invalid/thumb.png",
+	OFF_DEFAULT_MESSAGE: "despedida sintética de teste",
 };
 
 for (const [chave, valor] of Object.entries(FAKE)) {

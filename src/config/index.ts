@@ -58,8 +58,15 @@ export const config = {
 		},
 		off: {
 			title: "⚫ Live Encerrada",
-			/** Fallback quando o `/off` não recebe mensagem de agradecimento. */
-			description: "Obrigado a quem acompanhou. Até a próxima!",
+			/**
+			 * Fallback quando o `/off` não recebe mensagem de agradecimento.
+			 *
+			 * O texto real vem de `OFF_DEFAULT_MESSAGE` e não é versionado. O
+			 * literal abaixo é só a rede de segurança para a variável ausente —
+			 * neutro de propósito, porque este arquivo é público.
+			 */
+			description:
+				env.OFF_DEFAULT_MESSAGE ?? "A live foi encerrada. Até a próxima!",
 		},
 		post: { title: "📢 Novo Post" },
 		/** Rótulo do segundo bloco de texto, comum a /live e /post. */
