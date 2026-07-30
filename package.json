@@ -8,6 +8,7 @@
 		"build": "tsc -p tsconfig.build.json",
 		"start": "node dist/index.js",
 		"deploy-commands": "tsx src/deploy-commands.ts",
+		"secrets:push": "tsx src/push-secrets.ts",
 		"check": "biome check .",
 		"check:fix": "biome check --write .",
 		"typecheck": "tsc --noEmit",

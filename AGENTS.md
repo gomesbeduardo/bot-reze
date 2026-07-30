@@ -395,6 +395,35 @@ Imagem Docker multi-stage → deploy no Fly.io.
   impede o auto-stop do Fly.
 - Secrets via `fly secrets set`, jamais versionados.
 
+### Atualizar configuração
+
+Nenhum valor de configuração vive no repositório (D-20), então mudar a despedida
+do `/off`, trocar um canal ou girar o token são todos a mesma operação: editar o
+`.env` e mandar para o Fly.
+
+```
+pnpm secrets:push              # envia o .env inteiro; pede confirmação
+pnpm secrets:push --dry-run    # valida e lista as chaves, sem enviar
+pnpm secrets:push --stage      # grava sem reiniciar; aplica no próximo deploy
+pnpm secrets:push outro.env    # confere um arquivo alternativo
+```
+
+- **Valida antes de enviar**, com o mesmo `loadEnv` do boot. Uma URL malformada
+  ou uma chave em branco falha no terminal, e não num laço de restart em
+  produção.
+- **Chave vazia é recusada.** `EMBED_THUMBNAIL_URL=` não é "sem thumbnail": é uma
+  string vazia que o `z.url()` rejeita. Opcional significa **ausente** — apague
+  ou comente a linha.
+- **Um restart, não um por chave**: todos os pares vão numa única chamada do
+  `fly secrets set`, como argumentos, sem shell no meio. Valor com espaço,
+  acento, aspas ou quebra de linha passa intacto.
+- **Nunca imprime valores**, só nomes de chave.
+- **Adiciona e sobrescreve, nunca remove.** Chave que saiu do `.env` continua no
+  Fly com o valor antigo — removê-la é `fly secrets unset CHAVE`.
+
+`pnpm deploy-commands` continua sendo um passo separado: secrets são
+configuração, slash command é registro na API do Discord.
+
 ---
 
 ## Observabilidade

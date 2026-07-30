@@ -50,7 +50,8 @@ Não negociáveis. Cada uma já quebrou um bot em produção:
 - **Nunca pedir a permissão `Manage Messages`** — o bot só deleta as próprias
   mensagens, o que não a exige. Pedi-la dá poder sobre o servidor inteiro.
 - **Token só em variável de ambiente** — nunca em `config.ts`, nunca no git,
-  nunca no `fly.toml`. Em produção, `fly secrets set`.
+  nunca no `fly.toml`. Em produção, `pnpm secrets:push` (que valida o `.env` com
+  o schema do boot antes de enviar) ou `fly secrets set` para uma chave só.
 - **Texto de apresentação também vem do ambiente** (D-20) —
   `OFF_DEFAULT_MESSAGE`, `EMBED_THUMBNAIL_URL`, `STREAMER_NAME`. O literal em
   `config.ts` é só fallback neutro; o valor real nunca entra no repositório, e
